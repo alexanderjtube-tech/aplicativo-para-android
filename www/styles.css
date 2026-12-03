@@ -282,3 +282,9 @@ body:has(#login:not(.hidden))::before{display:none}
 .smart-icon{align-self:flex-start;margin-top:12px}
 .smart-clear{align-self:flex-start;margin-top:10px}
 .smart-single .smart-icon{align-self:center;margin-top:0}
+
+/* ===== Entrega 15: el informe en pantalla con el mismo estilo del Word, PDF y Excel ===== */
+.formal-report .formal-table th{background:#16406F;color:#fff}
+.formal-report .formal-table tr.sec td{background:#EEF2F8;color:#16406F;font-weight:700}
+.formal-report .formal-table tr.tot td{background:#F3F6FA;font-weight:700}
+.formal-report .formal-table td.num,.formal-report .formal-table th.num{text-align:right;white-space:nowrap}
