@@ -1006,6 +1006,11 @@ function memberStats(list){
   let b=list.filter(m=>m.baptized).length,w=list.filter(m=>m.sex==='Femenino').length,k=list.filter(m=>m.assoc==='ANAIC').length;
   return [['♙',t('totalMembers'),list.length,t('registered')],['✧',t('baptized'),b,list.length?(b/list.length*100).toFixed(1)+'%':'0%'],['♀',t('women'),w,t('women')],['♧',t('children'),k,L('Asociación ANAIC','ANAIC association')]];
 }
+function secCards(list,active){
+  let total=list.length,b=list.filter(m=>m.baptized).length,pct=total?Math.round(b/total*100)+'%':'0%';
+  let card=(code,n,name,sub,clickable)=>`<button type="button" class="assoc-card${clickable?'':' static'}${clickable&&active===code?' active':''}"${clickable?` data-it6="goAssoc|${code}"`:''}><b>${n}</b><span>${name}</span><small>${sub}</small></button>`;
+  return `<section class="panel"><div class="assoc-cards">${card('',total,L('Total','Total'),L('Todos los miembros','All members'),true)}${card('',b,L('Bautizados','Baptized'),pct,false)}${assocList().map(a=>card(a[0],list.filter(m=>m.assoc===a[0]).length,a[0],a[1],true)).join('')}</div></section>`;
+}
 function churchDetailStats(c){
   let list=members.filter(m=>m.church===c[0]),b=list.filter(m=>m.baptized).length,l=ensureLedger(c[0]);
   return [['♙',t('totalMembers'),list.length,t('registered')],['✧',t('baptized'),b,list.length?(b/list.length*100).toFixed(0)+'%':'0%'],['◈',t('balance'),money(ledgerTotals(l).closing),periodLabel(ledgerPeriod(l))],['♙',t('pastorLabel'),c[2],'']];
@@ -1051,7 +1056,7 @@ secretaryPage=function(){
   let actions=`${role==='pastor'?`<button class="primary" data-modal="member">＋ ${t('addMember')}</button>`:''}<button class="secondary" data-it6="assocReport">${t('generate')} →</button>`;
   let cards='';/* las asociaciones están en el menú lateral */ let _unusedCards=af?'':`<section class="panel"><div class="panel-head"><div><h2>${L('Miembros por asociación','Members by association')}</h2><p>${reportEsc(place)}</p></div></div><div class="assoc-cards">${assocList().map(a=>`<button type="button" class="assoc-card" data-it6="goAssoc|${a[0]}"><b>${scoped.filter(m=>m.assoc===a[0]).length}</b><span>${a[0]}</span><small>${a[1]}</small></button>`).join('')}</div></section>`;
   let churchSel=circuit?`<select id="churchFilterSel" class="filter"><option value="">${t('allChurches')}</option>${churches.map(c=>`<option ${churchFilter===c[0]?'selected':''}>${reportEsc(c[0])}</option>`).join('')}</select>`:'';
-  return `${pageHead(t('secretary')+(af?' · '+af:''),af?`${assocLabel(af)} · ${reportEsc(place)}`:t('secretarySubtitle'),actions)}${stats(memberStats(inA))}${cards}<section class="panel filter-panel">${smartHtml('sec')}</section><section class="table-card"><table class="data-table"><thead><tr><th>${L('Miembro','Member')}</th><th>${t('document')}</th><th>${t('age')}</th><th>${t('sex')}</th><th>${t('civil')}</th>${circuit?`<th>${L('Iglesia','Church')}</th>`:''}<th>${L('Asociación','Association')}</th><th>${t('baptism')}</th><th></th></tr></thead><tbody id="memberRows">${memberRows()}</tbody></table></section>`;
+  return `${pageHead(t('secretary')+(af?' · '+af:''),af?`${assocLabel(af)} · ${reportEsc(place)}`:t('secretarySubtitle'),actions)}${secCards(scoped,af)}<section class="panel filter-panel">${smartHtml('sec')}</section><section class="table-card"><table class="data-table"><thead><tr><th>${L('Miembro','Member')}</th><th>${t('document')}</th><th>${t('age')}</th><th>${t('sex')}</th><th>${t('civil')}</th>${circuit?`<th>${L('Iglesia','Church')}</th>`:''}<th>${L('Asociación','Association')}</th><th>${t('baptism')}</th><th></th></tr></thead><tbody id="memberRows">${memberRows()}</tbody></table></section>`;
 };
 
 /* ---------- Informe de miembros por asociación ---------- */

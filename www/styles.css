@@ -288,3 +288,6 @@ body:has(#login:not(.hidden))::before{display:none}
 .formal-report .formal-table tr.sec td{background:#EEF2F8;color:#16406F;font-weight:700}
 .formal-report .formal-table tr.tot td{background:#F3F6FA;font-weight:700}
 .formal-report .formal-table td.num,.formal-report .formal-table th.num{text-align:right;white-space:nowrap}
+
+.assoc-card.active{border-color:var(--accent);background:var(--pale)}
+.assoc-card.static{cursor:default}
