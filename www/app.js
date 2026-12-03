@@ -1,11 +1,11 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const roles={presbitero:{es:'Presbítero',en:'Presbyter',titleEs:'Administrador del circuito',titleEn:'Circuit administrator'},tesorero:{es:'Tesorero',en:'Treasurer',titleEs:'Finanzas',titleEn:'Finance'},secretario:{es:'Secretario',en:'Secretary',titleEs:'Secretaría',titleEn:'Secretariat'},pastor:{es:'Pastor',en:'Pastor',titleEs:'Pastor · Iglesia Central',titleEn:'Pastor · Central Church'},maestro:{es:'Maestro ITAIC',en:'ITAIC Teacher',titleEs:'Maestro · Ana Lucía Ríos',titleEn:'Teacher · Ana Lucía Ríos'},itaic:{es:'Administrador ITAIC',en:'ITAIC Administrator',titleEs:'Administración del instituto',titleEn:'Institute administrator'}};
 let lang='es',role='presbitero',page='dashboard',filter='',selectedYear='2026',finance=[],members=[
- {name:'María Fernanda Gómez',id:'1.067.245.891',age:34,sex:'Femenino',civil:'Casado',baptized:true,church:'Iglesia Central'},
- {name:'Carlos Andrés Pérez',id:'1.102.834.567',age:42,sex:'Masculino',civil:'Casado',baptized:true,church:'Iglesia Central'},
- {name:'Daniela Ríos Martínez',id:'1.004.528.311',age:16,sex:'Femenino',civil:'No aplica',baptized:false,church:'Iglesia Central'},
- {name:'José Miguel Torres',id:'1.098.324.550',age:28,sex:'Masculino',civil:'Soltero',baptized:true,church:'Iglesia Central'},
- {name:'Lucía Esther Díaz',id:'1.056.743.220',age:61,sex:'Femenino',civil:'Unión libre',baptized:false,church:'Iglesia Central'}
+ {name:'María Fernanda Gómez',id:'1067245891',age:34,sex:'Femenino',civil:'Casado',baptized:true,church:'Iglesia Central'},
+ {name:'Carlos Andrés Pérez',id:'1102834567',age:42,sex:'Masculino',civil:'Casado',baptized:true,church:'Iglesia Central'},
+ {name:'Daniela Ríos Martínez',id:'1004528311',age:16,sex:'Femenino',civil:'No aplica',baptized:false,church:'Iglesia Central'},
+ {name:'José Miguel Torres',id:'1098324550',age:28,sex:'Masculino',civil:'Soltero',baptized:true,church:'Iglesia Central'},
+ {name:'Lucía Esther Díaz',id:'1056743220',age:61,sex:'Femenino',civil:'Unión libre',baptized:false,church:'Iglesia Central'}
 ];
 const churches=[['Iglesia Central','Calle 15 # 8-42 · Montería','Pr. José Martínez','128'],['Iglesia Betania','Barrio La Granja · Montería','Pr. David López','86'],['Iglesia El Redentor','Carrera 7 · Cereté','Pr. Samuel Ríos','74'],['Iglesia Nueva Vida','Vía a Planeta Rica · Montería','Pr. Andrés Pérez','52']];
 const verseList=[['Todo lo que hagan, háganlo de corazón, como para el Señor.','Colosenses 3:23'],['El Señor es mi pastor, nada me faltará.','Salmos 23:1'],['Esfuércense y cobren ánimo; no teman ni tengan miedo.','Deuteronomio 31:6'],['Porque donde están dos o tres reunidos en mi nombre, allí estoy yo.','Mateo 18:20']];
@@ -37,12 +37,12 @@ function exportData(type){let rows,filename;if(type==='members'){rows=[['Nombre'
 
 // Acceso ITAIC y evaluación ponderada por curso asignado.
 const itaicCourses=[
- {id:'first-central',year:'year1',campus:'Sede Central',teacher:'Pr. José Martínez',students:['1.067.245.891','1.102.834.567']},
- {id:'second-central',year:'year2',campus:'Sede Central',teacher:'Pr. José Martínez',students:['1.098.324.550']},
- {id:'third-betania',year:'year3',campus:'Sede Betania',teacher:'Ana Lucía Ríos',students:['1.004.528.311','1.056.743.220']}
+ {id:'first-central',year:'year1',campus:'Sede Central',teacher:'Pr. José Martínez',students:['1067245891','1102834567']},
+ {id:'second-central',year:'year2',campus:'Sede Central',teacher:'Pr. José Martínez',students:['1098324550']},
+ {id:'third-betania',year:'year3',campus:'Sede Betania',teacher:'Ana Lucía Ríos',students:['1004528311','1056743220']}
 ];
 let teacherAssignments=[{teacher:'Pr. José Martínez',course:'first-central'},{teacher:'Pr. José Martínez',course:'second-central'},{teacher:'Ana Lucía Ríos',course:'third-betania'}];
-let courseAssessments={'first-central':[{name:'Taller bíblico',weight:20,grades:{'1.067.245.891':4.5,'1.102.834.567':4.2}},{name:'Examen parcial',weight:30,grades:{'1.067.245.891':4.0}}],'second-central':[{name:'Lectura',weight:25,grades:{'1.102.834.567':4.7}}],'third-betania':[{name:'Evaluación 1',weight:30,grades:{'1.004.528.311':4.4}}]};
+let courseAssessments={'first-central':[{name:'Taller bíblico',weight:20,grades:{'1067245891':4.5,'1102834567':4.2}},{name:'Examen parcial',weight:30,grades:{'1067245891':4.0}}],'second-central':[{name:'Lectura',weight:25,grades:{'1102834567':4.7}}],'third-betania':[{name:'Evaluación 1',weight:30,grades:{'1004528311':4.4}}]};
 let selectedCourseId=null;
 const teacherName=()=>role==='maestro'?maestraName():pastorName();
 const teacherCourseList=()=>sections().filter(x=>x.teacher===teacherName());
@@ -64,8 +64,8 @@ Object.assign(I.es,{myCourses:'Mis cursos',teacherWelcome:'Consulta tus grupos a
 // ITAIC has its own administrator role and report center.
 navInfo.itaicFinance=['◈','itaicFinance'];
 const itaicPayments=[
- {id:'1.067.245.891',due:300000,paid:300000},{id:'1.102.834.567',due:300000,paid:150000},
- {id:'1.098.324.550',due:300000,paid:300000},{id:'1.004.528.311',due:300000,paid:0},{id:'1.056.743.220',due:300000,paid:150000}
+ {id:'1067245891',due:300000,paid:300000},{id:'1102834567',due:300000,paid:150000},
+ {id:'1098324550',due:300000,paid:300000},{id:'1004528311',due:300000,paid:0},{id:'1056743220',due:300000,paid:150000}
 ];
 let itaicCampuses=['Sede Central','Sede Betania'];
 let activeReport=null;
@@ -96,10 +96,10 @@ function campusBindPage(){bindPageBeforeCampus();if(page==='itaic'&&role==='itai
 function itaicAdminPage(){let canManage=role==='itaic',actions=`<button class="secondary" data-report="itaic-secretary">${t('studentsReport')} · ${t('generate')}</button>${canManage?`<button class="primary" data-modal="teacher">＋ ${t('assignTeacher')}</button>`:''}`;return `${pageHead(t('itaic'),t('itaicAdmin'),actions)}<div class="stats-grid">${[['▣',t('students'),'5',t('registered')],['⌂',t('campuses'),itaicCampuses.length,lang==='es'?'sedes activas':'active campuses'],['♙',t('teachersTitle'),teacherAssignments.length,lang==='es'?'asignaciones activas':'active assignments'],['◈',t('totalCollected'),`$${itaicPayments.reduce((n,p)=>n+p.paid,0).toLocaleString('es-CO')}`,t('itaicFinance')]].map(a=>`<article class="stat-card"><div class="stat-top"><span>${a[1]}</span><span class="stat-icon">${a[0]}</span></div><div class="stat-value">${a[2]}</div><div class="stat-note">${a[3]}</div></article>`).join('')}</div><section class="panel"><div class="panel-head"><div><h2>${t('courseGroups')}</h2><p>${t('courseGroupsHint')}</p></div></div>${itaicCourses.map(c=>`<div class="church-row"><div class="church-emblem">✧</div><div><b>${t(c.year)} · ${c.campus}</b><small>${t('teacherLabel')}: ${c.teacher||t('select')}</small></div><div class="row-end"><b>${c.students.length}</b><small>${t('students').toLowerCase()}</small></div><button class="text-link" data-admin-course="${c.id}">${t('gradesCheck')} →</button></div>`).join('')}</section><section class="panel"><div class="panel-head"><div><h2>${t('campuses')}</h2><p>${t('campusManagement')}</p></div>${canManage?`<button class="secondary" data-modal="campus">＋ ${t('addCampus')}</button>`:''}</div>${itaicCampuses.map(name=>`<div class="church-row"><div class="church-emblem">⌂</div><div><b>${name}</b><small>${itaicCourses.filter(c=>c.campus===name).length} ${t('courseGroups').toLowerCase()}</small></div>${canManage?`<button class="inline-actions" data-remove-campus="${reportEsc(name)}">×</button>`:''}</div>`).join('')}</section><section class="panel"><div class="panel-head"><div><h2>${t('assignments')}</h2><p>${t('editAssignment')}</p></div>${canManage?`<button class="secondary" data-modal="teacher">＋ ${t('assignTeacher')}</button>`:''}</div>${teacherAssignments.map(a=>{let c=itaicCourses.find(x=>x.id===a.course);return c?`<div class="church-row"><div class="church-emblem">♙</div><div><b>${a.teacher}</b><small>${t(c.year)} · ${c.campus}</small></div>${canManage?`<button class="inline-actions" data-remove-assignment="${a.course}">×</button>`:''}</div>`:''}).join('')}</section>`}
 Object.assign(I.es,{addCampus:'Añadir sede',campusName:'Nombre de la sede',campusAdded:'Sede añadida.',campusManagement:'Sedes disponibles para organizar grupos ITAIC.'});Object.assign(I.en,{addCampus:'Add campus',campusName:'Campus name',campusAdded:'Campus added.',campusManagement:'Campuses available for ITAIC groups.'});
 document.addEventListener('click',e=>{let report=e.target.closest('[data-report]');if(report){openReportBuilder(report.dataset.report);return}let group=e.target.closest('[data-admin-course]');if(group){selectedCourseId=group.dataset.adminCourse;page='teacherCourse';renderPage()}});
-courseAssessments['second-central'][0].grades['1.098.324.550']=4.7;delete courseAssessments['second-central'][0].grades['1.102.834.567'];
+courseAssessments['second-central'][0].grades['1098324550']=4.7;delete courseAssessments['second-central'][0].grades['1102834567'];
 Object.assign(I.es,{financialReportTitle:'Informe financiero',generalReportTitle:'Informe general'});Object.assign(I.en,{financialReportTitle:'Financial report',generalReportTitle:'General report'});
 let localAgeRanges={childrenMax:8,juvenilesMax:15,youthMax:30};
-members.push({name:'Camilo Andrés Pérez',id:'1.111.222.333',age:19,sex:'Masculino',civil:'Soltero',baptized:false,church:'Iglesia Central'});
+members.push({name:'Camilo Andrés Pérez',id:'1111222333',age:19,sex:'Masculino',civil:'Soltero',baptized:false,church:'Iglesia Central'});
 let itaicEnrollmentRequests=[];
 function renderNav(){let list=role==='presbitero'?['dashboard','churches','finance','secretary','itaic','itaicGrades','itaicFinance','pastors']:role==='tesorero'?['dashboard','finance']:role==='secretario'?['dashboard','secretary','pastors']:role==='pastor'?['dashboard','members','finance','itaic',...(teacherCourseList().length?['itaicGrades','itaicFinance']:[])]:role==='maestro'?['dashboard','itaic','itaicGrades','itaicFinance']:role==='itaic'?['dashboard','itaic','itaicGrades','itaicFinance']:['dashboard'];$('#navigation').innerHTML=list.map((key,i)=>`<button class="nav-item ${page===key?'active':''}" data-page="${key}"><span class="nav-icon">${navInfo[key][0]}</span>${key==='itaic'&&role==='pastor'?(lang==='es'?'ITAIC · Inscripciones': 'ITAIC · Enrollment'):key==='itaic'&&isItaicTeacher()?t('myCourses'):t(navInfo[key][1])}</button>`).join('');$$('.nav-item').forEach(b=>b.onclick=()=>{page=b.dataset.page;selectedCourseId=null;$('#sidebar').classList.remove('open');renderNav();renderPage()})}
 Object.assign(I.es,{no:'No bautizado',ageGroups:'Miembros por grupo de edad',editAgeRanges:'Establecer rangos',childrenRange:'Niños · desde 1 año hasta',juvenilesRange:'Juveniles · hasta',youthRange:'Jóvenes · hasta',ladiesGentlemen:'Damas y caballeros',noBaptism:'No bautizados',generalReport:'Informe general'});Object.assign(I.en,{ageGroups:'Members by age group',editAgeRanges:'Set age ranges',childrenRange:'Children · from age 1 to',juvenilesRange:'Juveniles · through age',youthRange:'Youth · through age',ladiesGentlemen:'Women and men',noBaptism:'Not baptized',generalReport:'General report'});
@@ -544,6 +544,18 @@ setTimeout(persistLoad,0); /* se restaura al terminar de cargar todo el script *
 let persistTimer=null;
 function persistSoon(){clearTimeout(persistTimer);persistTimer=setTimeout(persistSave,350)}
 ['click','input','change'].forEach(ev=>document.addEventListener(ev,persistSoon,true));
+/* ---------- Cédulas sin puntos ---------- */
+const cleanId=v=>String(v==null?'':v).replace(/[.,\s]/g,'');
+document.addEventListener('input',e=>{let el=e.target;if(el&&el.tagName==='INPUT'&&(el.name==='id'||el.name==='idNumber')){let c=cleanId(el.value);if(c!==el.value)el.value=c}},true);
+document.addEventListener('submit',e=>{let f=e.target;if(f&&f.querySelectorAll)f.querySelectorAll('input[name="id"],input[name="idNumber"]').forEach(el=>{el.value=cleanId(el.value)})},true);
+function migrateIds(){
+  try{
+    members.forEach(m=>{let c=cleanId(m.id);if(c!==m.id&&!members.some(x=>x!==m&&x.id===c)){renameMemberId(m.id,c);m.id=c}});
+    pastorsList.forEach(p=>{if(p.idNumber)p.idNumber=cleanId(p.idNumber)});
+    persistSoon();
+  }catch(err){console.error(err)}
+}
+setTimeout(migrateIds,50); /* después de restaurar los datos guardados */
 document.addEventListener('visibilitychange',()=>{if(document.hidden)persistSave()});
 window.addEventListener('pagehide',persistSave);
 (function(){
@@ -1152,7 +1164,7 @@ function seedDemoData(){
    ['Iglesia Nueva Vida',[['Gladys Stella Berrío',58,'Femenino','Casado',true],['Wilson Darío Pacheco',43,'Masculino','Unión libre',false],['Karen Julieth Lozano',23,'Femenino','Soltero',true],['Emmanuel David Julio',14,'Masculino','Soltero',false],['Mariana Sofía Jiménez',8,'Femenino','No aplica',false],['Brayan Stiven Doria',27,'Masculino','Soltero',true]]]
   ];
   members.length=0;let n=0;
-  roster.forEach(r=>r[1].forEach(x=>{n++;let ttl=DEMO_TITLES[x[0]]||'';members.push({name:composeName(ttl,x[0]),rawName:x[0],title:ttl,id:'1.'+String(40+n*3).padStart(3,'0')+'.'+String(100+n*37).padStart(3,'0')+'.'+String(100+(n*91)%900),age:x[1],sex:x[2],civil:x[3],baptized:x[4],church:r[0],assoc:suggestAssoc(x[1],x[2],x[3]),createdAt:new Date(2026,0,5+n*13).toISOString()})}));
+  roster.forEach(r=>r[1].forEach(x=>{n++;let ttl=DEMO_TITLES[x[0]]||'';members.push({name:composeName(ttl,x[0]),rawName:x[0],title:ttl,id:'1'+String(40+n*3).padStart(3,'0')+String(100+n*37).padStart(3,'0')+String(100+(n*91)%900),age:x[1],sex:x[2],civil:x[3],baptized:x[4],church:r[0],assoc:suggestAssoc(x[1],x[2],x[3]),createdAt:new Date(2026,0,5+n*13).toISOString()})}));
   const idOf=name=>(members.find(m=>(m.rawName||m.name)===name)||{}).id;
   /* Finanzas: 12 meses por iglesia */
   empty(financeLedgers);empty(financeClosures);
@@ -1339,11 +1351,11 @@ renderPage=function(){syncPastors();return baseRenderPageE7.apply(this,arguments
 /* ---------- Datos de ejemplo: pastores y estudios ---------- */
 function seedPastors(){
   pastorsList.length=0;
-  [['p-1','Rev.','José Martínez','1.067.412.558','310 456 7821','jose.martinez@iglesia.example','Calle 15 # 8-42 · Montería',[['Licenciatura en Teología','Seminario Bíblico del Caribe','2008'],['Maestría en Consejería Pastoral','Universidad Cristiana de Córdoba','2015']]],
-   ['p-2','Lic.','David López','1.003.221.874','312 908 4416','david.lopez@iglesia.example','Carrera 6 # 32-18 · Montería',[['Técnico en Estudios Bíblicos','Instituto Bíblico Betania','2011']]],
-   ['p-3','Rev.','Samuel Ríos','1.102.775.309','315 220 7788','samuel.rios@iglesia.example','Calle 41 # 12-05 · Cereté',[['Licenciatura en Teología','Seminario Bíblico del Caribe','2010'],['Diplomado en Liderazgo','Universidad de Córdoba','2018']]],
-   ['p-4','Exh.','Andrés Pérez','1.064.118.642','318 774 3095','andres.perez@iglesia.example','Carrera 9 # 20-33 · Lorica',[['Instituto Bíblico','Instituto Bíblico del Sinú','2013']]],
-   ['p-5','Lic.','Luis Fernando Gómez','1.070.556.213','301 662 9054','luis.gomez@iglesia.example','Calle 30 # 14-20 · Sahagún',[['Licenciatura en Teología','Seminario Bíblico del Caribe','2016']]]
+  [['p-1','Rev.','José Martínez','1067412558','310 456 7821','jose.martinez@iglesia.example','Calle 15 # 8-42 · Montería',[['Licenciatura en Teología','Seminario Bíblico del Caribe','2008'],['Maestría en Consejería Pastoral','Universidad Cristiana de Córdoba','2015']]],
+   ['p-2','Lic.','David López','1003221874','312 908 4416','david.lopez@iglesia.example','Carrera 6 # 32-18 · Montería',[['Técnico en Estudios Bíblicos','Instituto Bíblico Betania','2011']]],
+   ['p-3','Rev.','Samuel Ríos','1102775309','315 220 7788','samuel.rios@iglesia.example','Calle 41 # 12-05 · Cereté',[['Licenciatura en Teología','Seminario Bíblico del Caribe','2010'],['Diplomado en Liderazgo','Universidad de Córdoba','2018']]],
+   ['p-4','Exh.','Andrés Pérez','1064118642','318 774 3095','andres.perez@iglesia.example','Carrera 9 # 20-33 · Lorica',[['Instituto Bíblico','Instituto Bíblico del Sinú','2013']]],
+   ['p-5','Lic.','Luis Fernando Gómez','1070556213','301 662 9054','luis.gomez@iglesia.example','Calle 30 # 14-20 · Sahagún',[['Licenciatura en Teología','Seminario Bíblico del Caribe','2016']]]
   ].forEach(x=>pastorsList.push({id:x[0],title:x[1],baseName:x[2],name:composeName(x[1],x[2]),idNumber:x[3],phone:x[4],email:x[5],address:x[6],studies:x[7].map(y=>({title:y[0],institution:y[1],year:y[2]}))}));
   const st={'Ana Lucía Ríos':[['Licenciatura en Educación Religiosa','Universidad Cristiana de Córdoba','2016']],'Carlos Mario Ortega':[['Técnico en Contabilidad','SENA','2012']],'María Fernanda Gómez':[['Profesional en Educación Infantil','Universidad de Córdoba','2023']]};
   members.forEach(m=>{let k=m.rawName||m.name;if(st[k])m.studies=st[k].map(y=>({title:y[0],institution:y[1],year:y[2]}))});
