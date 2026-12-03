@@ -1012,7 +1012,7 @@ document.addEventListener('click',e=>{
 /* ===================== Entrega 6: Secretaría por asociaciones, cifras dinámicas y año de ejemplo ===================== */
 function assocLabel(code){let a=assocList().find(x=>x[0]===code);return a?a[1]:''}
 const assocTitle=code=>code?`${code} — ${assocLabel(code)}`:L('Todas las asociaciones','All associations');
-let churchFilter='';
+let churchFilter='',baptFilter='';/* '' todos · 'yes' bautizados · 'no' no bautizados */
 function scopeMembers(){return role==='pastor'?members.filter(m=>m.church===HOME_CHURCH):members.filter(m=>!churchFilter||m.church===churchFilter)}
 function memberStats(list){
   let b=list.filter(m=>m.baptized).length,w=list.filter(m=>m.sex==='Femenino').length,k=list.filter(m=>m.assoc==='ANAIC').length;
@@ -1059,7 +1059,7 @@ editMember=function(id){
 /* ---------- Página de Secretaría ---------- */
 memberRows=function(){
   let circuit=role!=='pastor',can=role==='pastor',q=filter.toLowerCase();
-  let data=scopeMembers().filter(m=>`${m.name} ${m.id}`.toLowerCase().includes(q)&&(!assocFilter||m.assoc===assocFilter));
+  let data=scopeMembers().filter(m=>`${m.name} ${m.id}`.toLowerCase().includes(q)&&(!assocFilter||m.assoc===assocFilter)&&(!baptFilter||(baptFilter==='yes')===!!m.baptized));
   return data.map(m=>`<tr><td><div class="person-cell"><span class="mini-avatar">${reportEsc(m.name.split(' ').map(x=>x[0]).slice(0,2).join(''))}</span><strong>${reportEsc(m.name)}</strong></div></td><td>${reportEsc(m.id)}</td><td>${m.age}</td><td>${m.sex}</td><td>${m.civil}</td>${circuit?`<td>${reportEsc(m.church)}</td>`:''}<td>${m.assoc?`<span class="assoc-badge">${m.assoc}</span>`:'<span class="muted">—</span>'}</td><td><span class="status ${m.baptized?'':'pending'}">${m.baptized?t('yes'):t('no')}</span></td><td><button class="inline-actions" data-it7="viewMember|${reportEsc(m.id)}" title="${L('Ver detalle','View details')}">ⓘ</button>${can?`<button class="inline-actions" data-it3="editMember|${reportEsc(m.id)}" title="${L('Editar','Edit')}">✎</button>`:''}</td></tr>`).join('')||`<tr><td colspan="${circuit?9:8}" class="empty">${t('empty')}</td></tr>`;
 };
 secretaryPage=function(){
@@ -1074,7 +1074,7 @@ secretaryPage=function(){
 /* ---------- Informe de miembros por asociación ---------- */
 function assocReportRows(code,church){
   let circuit=role!=='pastor';
-  let list=members.filter(m=>(circuit?(!church||m.church===church):m.church===HOME_CHURCH)&&(!code||m.assoc===code)).sort((a,b)=>a.church.localeCompare(b.church)||a.name.localeCompare(b.name));
+  let list=members.filter(m=>(circuit?(!church||m.church===church):m.church===HOME_CHURCH)&&(!code||m.assoc===code)&&(!baptFilter||(baptFilter==='yes')===!!m.baptized)).sort((a,b)=>a.church.localeCompare(b.church)||a.name.localeCompare(b.name));
   let head=[L('Nombre','Name'),L('Documento','ID'),L('Edad','Age'),L('Sexo','Sex'),L('Estado civil','Marital status'),L('Bautizado','Baptized')];
   if(!code)head.push(L('Asociación','Association'));
   if(circuit)head.push(L('Iglesia','Church'));
@@ -1093,7 +1093,7 @@ let baseReportHeaderE6=reportHeader;
 reportHeader=function(kind,scope){
   if(kind!=='assoc-members')return baseReportHeaderE6.apply(this,arguments);
   let a=String(scope).split('|'),place=role==='pastor'?HOME_CHURCH:(a[1]||L('Circuito','Circuit'));
-  return [t('headerAic'),t('headerCircuit'),`${t('secretary')} · ${assocTitle(a[0])} · ${place}`];
+  return [t('headerAic'),t('headerCircuit'),`${t('secretary')} · ${assocTitle(a[0])} · ${place}${baptFilter?' · '+(baptFilter==='yes'?L('Bautizados','Baptized'):L('No bautizados','Not baptized')):''}`];
 };
 let baseReportTitleE6=reportTitleFor;
 reportTitleFor=function(kind,scope,fallback){
@@ -1115,7 +1115,7 @@ renderNav=function(){
   parent.insertAdjacentHTML('afterend',html);
   nav.querySelectorAll('.nav-sub').forEach(b=>b.onclick=()=>{page=key;selectedCourseId=null;assocFilter=b.dataset.assoc;let sb=document.getElementById('sidebar');if(sb)sb.classList.remove('open');renderNav();renderPage()});
 };
-document.getElementById('navigation').addEventListener('click',e=>{let b=e.target.closest('.nav-item');if(b&&!b.classList.contains('nav-sub'))assocFilter=''},true);
+document.getElementById('navigation').addEventListener('click',e=>{let b=e.target.closest('.nav-item');if(b&&!b.classList.contains('nav-sub')){assocFilter='';baptFilter=''}},true);
 
 /* ---------- Actividad reciente dinámica ---------- */
 activityRows=function(){
@@ -1133,7 +1133,7 @@ activityRows=function(){
 /* ---------- Integración: render, clics y filtros ---------- */
 let baseRenderPageE6=renderPage;
 renderPage=function(){
-  if(!['secretary','members'].includes(page))assocFilter='';
+  if(!['secretary','members'].includes(page)){assocFilter='';baptFilter=''}
   syncChurchCounts();syncMemberDates();
   let r=baseRenderPageE6.apply(this,arguments);
   if(['secretario','presbitero','pastor'].includes(role)&&document.getElementById('navigation'))renderNav();
@@ -1220,7 +1220,7 @@ function seedDemoData(){
   itaicEnrollmentRequests.length=0;
   [['Carlos Mario Ortega','year1','Sede Central',0],['Gladys Stella Berrío','year1','Sede Betania',3]].forEach((r,i)=>itaicEnrollmentRequests.push({id:'req-demo-'+(i+1),memberId:idOf(r[0]),year:r[1],campus:r[2],church:churches[r[3]][0],pastor:churches[r[3]][2],date:'15/11/2026',status:'Pendiente'}));
   itaicSettings.passMin=3;
-  HOME_CHURCH=churches[0][0];assocFilter='';churchFilter='';
+  HOME_CHURCH=churches[0][0];assocFilter='';churchFilter='';baptFilter='';
   syncChurchCounts();
 }
 
@@ -1922,18 +1922,37 @@ itfBar=function(state){return `<section class="panel filter-panel">${smartHtml(s
 /* ---------- Secretaría: iglesia y búsqueda de miembros en una sola barra ---------- */
 SMART.sec={
   inputId:'memberSearch',
-  placeholder:()=>role==='pastor'?L('Buscar por nombre o documento…','Search by name or ID…'):L('Buscar miembro o filtrar por iglesia…','Search a member or filter by church…'),
+  placeholder:()=>role==='pastor'?L('Buscar por nombre, documento, asociación o bautismo…','Search by name, ID, association or baptism…'):L('Buscar miembro o filtrar por iglesia, asociación o bautismo…','Search a member or filter by church, association or baptism…'),
   value:()=>filter||'',
-  chips:()=>churchFilter&&role!=='pastor'?[{key:'church',type:L('Iglesia','Church'),text:churchFilter}]:[],
+  chips(){
+    let c=[];
+    if(churchFilter&&role!=='pastor')c.push({key:'church',type:L('Iglesia','Church'),text:churchFilter});
+    if(assocFilter)c.push({key:'assoc',type:L('Asociación','Association'),text:assocFilter});
+    if(baptFilter)c.push({key:'bapt',type:L('Bautismo','Baptism'),text:baptFilter==='yes'?L('Bautizados','Baptized'):L('No bautizados','Not baptized')});
+    return c;
+  },
   groups(q){
     let g=[];
     if(role!=='pastor')g.push({key:'church',label:L('Iglesia','Church'),items:churches.map(c=>({value:c[0],label:c[0]}))});
-    g.push({key:'member',label:L('Miembros','Members'),max:6,items:scopeMembers().filter(m=>!assocFilter||m.assoc===assocFilter).map(m=>({value:m.name,label:m.name,key:m.name+' '+m.id,sub:m.id+(role!=='pastor'?' · '+m.church:'')}))});
+    g.push({key:'assoc',label:L('Asociación','Association'),items:assocList().map(a=>({value:a[0],label:a[0],sub:a[1]}))});
+    g.push({key:'bapt',label:L('Bautismo','Baptism'),items:[
+      {value:'yes',label:L('Bautizados','Baptized'),key:'bautizados bautizado bautismo baptized'},
+      {value:'no',label:L('No bautizados','Not baptized'),key:'no bautizados sin bautizar bautismo not baptized'}]});
+    g.push({key:'member',label:L('Miembros','Members'),max:6,items:scopeMembers().filter(m=>(!assocFilter||m.assoc===assocFilter)&&(!baptFilter||(baptFilter==='yes')===!!m.baptized)).map(m=>({value:m.name,label:m.name,key:m.name+' '+m.id,sub:m.id+(role!=='pastor'?' · '+m.church:'')}))});
     return g;
   },
-  pick(key,v){if(key==='church'){churchFilter=v;filter=''}else filter=v},
-  remove(key){if(key==='church')churchFilter=''},
-  clear(){filter='';churchFilter=''}
+  pick(key,v){
+    if(key==='church'){churchFilter=v;filter=''}
+    else if(key==='assoc'){assocFilter=v;filter='';renderNav()}
+    else if(key==='bapt'){baptFilter=v;filter=''}
+    else filter=v;
+  },
+  remove(key){
+    if(key==='church')churchFilter='';
+    else if(key==='assoc'){assocFilter='';renderNav()}
+    else if(key==='bapt')baptFilter='';
+  },
+  clear(){filter='';churchFilter='';baptFilter='';if(assocFilter){assocFilter='';renderNav()}}
 };
 
 /* ---------- Comparación: periodos con búsqueda predictiva ---------- */
