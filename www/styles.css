@@ -291,3 +291,19 @@ body:has(#login:not(.hidden))::before{display:none}
 
 .assoc-card.active{border-color:var(--accent);background:var(--pale)}
 .assoc-card.static{cursor:default}
+
+/* ---------- Entrega 17: desplegables ITAIC (Sede → Año → Materia) ---------- */
+.acc{border:1px solid var(--line);border-radius:12px;background:var(--solid);margin-bottom:10px;overflow:hidden}
+.acc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;font-weight:700;color:var(--ink);font-size:13px}
+.acc>summary::-webkit-details-marker{display:none}
+.acc>summary::before{content:'▸';color:var(--gold);margin-right:8px;display:inline-block;transition:transform .15s}
+.acc[open]>summary::before{transform:rotate(90deg)}
+.acc-title{flex:1;min-width:0}
+.acc-meta{color:var(--muted);font-size:10px;font-weight:600;text-align:right}
+.acc-body{padding:0 12px 12px}
+.acc-1>summary{background:var(--pale);font-size:14px}
+.acc-2{margin-top:10px}.acc-2>summary{background:var(--surface-2)}
+.acc-3{margin-top:8px}.acc-3>summary{font-size:12px}
+.acc-tablewrap{overflow-x:auto}
+.acc .data-table{min-width:0}
+.acc-wrap{padding:14px}

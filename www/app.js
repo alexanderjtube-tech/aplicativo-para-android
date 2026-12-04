@@ -1502,7 +1502,7 @@ function moneyStudents(f){
   else ids=[...new Set(itaicCourses.filter(c=>(!f.year||c.year===f.year)&&(!f.campus||c.campus===f.campus)).flatMap(c=>c.students))];
   return ids.sort((a,b)=>studentName(a).localeCompare(studentName(b))).map(id=>{
     let c=itaicCourses.find(x=>x.students.includes(id))||{},p=paymentFor(id);
-    return {id,name:studentName(id),year:c.year?t(c.year):'—',campus:c.campus||'—',due:p.due,paid:p.paid};
+    return {id,name:studentName(id),year:c.year?t(c.year):'—',yearKey:c.year||'',campus:c.campus||'—',due:p.due,paid:p.paid};
   });
 }
 function financeTableRows(f){
@@ -2119,3 +2119,71 @@ function exportXlsx(kind,scope,title,safeTitle){
 /* Los datos de ejemplo se cargan al final, cuando todo el código ya está definido. Los módulos nuevos se agregan ANTES de esta línea. */
 seedDemoData();
 seedPastors();
+
+
+/* ===================== Entrega 17 (punto 1a): ITAIC en desplegables Sede → Año → Materia ===================== */
+let accOpen={};
+document.addEventListener('toggle',e=>{let el=e.target;if(el&&el.tagName==='DETAILS'&&el.dataset&&el.dataset.acc)accOpen[el.dataset.acc]=el.open},true);
+(function(){let lo=document.getElementById('logout');if(lo)lo.addEventListener('click',()=>{accOpen={}})})();
+const accIsOpen=(key,def)=>key in accOpen?accOpen[key]:!!def;
+function accBlock(key,def,level,title,meta,body){
+  return `<details class="acc acc-${level}" data-acc="${reportEsc(key)}"${accIsOpen(key,def)?' open':''}><summary><span class="acc-title">${title}</span><span class="acc-meta">${meta}</span></summary><div class="acc-body">${body}</div></details>`;
+}
+const accCampusOrder=c=>{let i=itaicCampuses.indexOf(c);return i<0?99:i};
+const accTable=(head,rows,finalRows)=>`<div class="acc-tablewrap"><table class="data-table plain-table"><thead><tr>${head.map(h=>`<th>${reportEsc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${finalRows&&finalRows.includes(i)?'section-row':''}">${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const accEmpty=()=>`<section class="table-card"><div class="empty">${L('Sin registros para este filtro','No records for this filter')}</div></section>`;
+function accGroup(items,campusOf,yearOf){
+  let byC=new Map();
+  items.forEach(x=>{let c=campusOf(x),y=yearOf(x);if(!byC.has(c))byC.set(c,new Map());let ym=byC.get(c);if(!ym.has(y))ym.set(y,[]);ym.get(y).push(x)});
+  return [...byC.keys()].sort((a,b)=>accCampusOrder(a)-accCampusOrder(b)||a.localeCompare(b)).map(c=>({campus:c,years:[...byC.get(c).keys()].sort().map(y=>({year:y,items:byC.get(c).get(y)}))}));
+}
+const accYearLabel=y=>y?t(y):'—';
+
+/* ---------- Notas: Sede → Año → Materia → estudiantes ---------- */
+itaicGradesPage=function(){
+  let base=visibleSections(),f=itfFix(gradeFilter,base),secs=itfSections(f,base).filter(x=>x.students.length);
+  let finals=[];if(!f.student)secs.forEach(x=>x.students.forEach(id=>finals.push(weightedTotal(x,id))));
+  let studs=new Set(secs.flatMap(x=>x.students)),avg=finals.length?(finals.reduce((a,b)=>a+b,0)/finals.length).toFixed(2):'—';
+  let st=f.student?[['♙',L('Alumno','Student'),1,studentName(f.student)],['▣',L('Materias','Subjects'),secs.filter(x=>x.students.includes(f.student)).length,L('que cursa','enrolled')]]:[['♙',t('students'),studs.size,L('en el filtro','in the filter')],['▣',L('Materias','Subjects'),new Set(secs.map(x=>x.subjectId)).size,L('con alumnos','with students')],['✎',L('Promedio','Average'),avg,L('nota final','final grade')],['✓',L('Aprobación','Pass rate'),finals.length?Math.round(finals.filter(passed).length/finals.length*100)+'%':'—',`≥ ${itaicSettings.passMin.toFixed(1)}`]];
+  let nStud=ids=>new Set(ids).size,grp=accGroup(secs,x=>x.campus,x=>x.year);
+  let sectionBody=x=>{
+    if(f.student){
+      let rows=(courseAssessments[x.id]||[]).map(a=>[reportEsc(a.name),a.weight+'%',a.grades[f.student]!==undefined?Number(a.grades[f.student]).toFixed(1):'—']),fin=weightedTotal(x,f.student);
+      rows.push([L('NOTA FINAL','FINAL GRADE'),'',reportEsc(`${fin.toFixed(2)} · ${resultLabel(fin)}`)]);
+      return accTable([L('Evaluación','Assessment'),L('Peso','Weight'),L('Nota','Grade')],rows,[rows.length-1]);
+    }
+    let rows=x.students.slice().sort((a,b)=>studentName(a).localeCompare(studentName(b))).map(id=>{let g=weightedTotal(x,id);return [`<strong>${reportEsc(studentName(id))}</strong>`,reportEsc(id),g.toFixed(2),reportEsc(resultLabel(g))]});
+    return accTable([L('Alumno','Student'),L('Documento','ID'),L('Nota final','Final grade'),L('Resultado','Result')],rows);
+  };
+  let html=grp.map((c,ci)=>{
+    let cKey='g|'+c.campus,cStud=nStud(c.years.flatMap(y=>y.items.flatMap(x=>x.students)));
+    let body=c.years.map(y=>{
+      let yKey=cKey+'|'+y.year,yStud=nStud(y.items.flatMap(x=>x.students));
+      let inner=y.items.map(x=>{
+        let gs=x.students.map(id=>weightedTotal(x,id)),meta=f.student?'':`${x.students.length} ${L('alumnos','students')} · ${L('Prom.','Avg.')} ${(gs.reduce((a,b)=>a+b,0)/gs.length).toFixed(2)}`;
+        return accBlock(yKey+'|'+x.subjectId,false,3,reportEsc(x.subjectName),meta,sectionBody(x));
+      }).join('');
+      return accBlock(yKey,false,2,reportEsc(accYearLabel(y.year)),`${y.items.length} ${L('materias','subjects')} · ${yStud} ${L('alumnos','students')}`,inner);
+    }).join('');
+    return accBlock(cKey,ci===0,1,reportEsc(c.campus),`${cStud} ${L('alumnos','students')}`,body);
+  }).join('');
+  return `${pageHead(L('Notas','Grades'),scopeNote(),`<button class="primary" data-it9="gradesReport">${t('generate')} →</button>`)}${itfBar('grade',f,base,true)}${stats(st)}${html?`<section class="panel acc-wrap">${html}</section>`:accEmpty()}`;
+};
+
+/* ---------- Financiero: Sede → Año → alumnos (el pago es anual por alumno) ---------- */
+itaicFinancePage=function(){
+  let base=visibleSections(),f=itfFix(moneyFilter,base),list=moneyStudents(f),due=list.reduce((n,r)=>n+r.due,0),paid=list.reduce((n,r)=>n+r.paid,0),ok=list.filter(r=>r.paid>=r.due).length;
+  let sum=a=>({n:a.length,due:a.reduce((n,r)=>n+r.due,0),paid:a.reduce((n,r)=>n+r.paid,0)});
+  let metaOf=a=>{let m=sum(a);return `${m.n} ${L('alumnos','students')} · ${money(m.paid)} / ${money(m.due)}`};
+  let grp=accGroup(list,r=>r.campus,r=>r.yearKey);
+  let html=grp.map((c,ci)=>{
+    let cKey='m|'+c.campus,all=c.years.flatMap(y=>y.items);
+    let body=c.years.map(y=>{
+      let rows=y.items.map(r=>{let bal=r.due-r.paid;return [`<strong>${reportEsc(r.name)}</strong>`,reportEsc(r.id),money(r.due),money(r.paid),money(bal),`<span class="status ${bal>0?'pending':''}">${bal>0?t('paymentPartial'):t('paymentFullyPaid')}</span>`]});
+      let m=sum(y.items);rows.push([L('TOTAL','TOTAL'),`${m.n} ${L('alumnos','students')}`,money(m.due),money(m.paid),money(m.due-m.paid),`${y.items.filter(r=>r.paid>=r.due).length} ${L('al día','paid up')}`]);
+      return accBlock(cKey+'|'+y.year,false,2,reportEsc(accYearLabel(y.year)),metaOf(y.items),accTable([t('student'),L('Documento','ID'),t('tuition'),t('paid'),t('owed'),t('paymentStatus')],rows,[rows.length-1]));
+    }).join('');
+    return accBlock(cKey,ci===0,1,reportEsc(c.campus),metaOf(all),body);
+  }).join('');
+  return `${pageHead(L('Financiero','Financial'),scopeNote(),`<button class="primary" data-it9="moneyReport">${t('generate')} →</button>`)}${itfBar('money',f,base,true)}${stats([['◈',t('totalCollected'),money(paid),t('paid')],['◌',t('outstanding'),money(due-paid),t('owed')],['✓',t('paidAccounts'),ok,t('paymentFullyPaid')],['!',t('owingAccounts'),list.length-ok,t('paymentPartial')]])}${html?`<section class="panel acc-wrap">${html}</section>`:accEmpty()}`;
+};
