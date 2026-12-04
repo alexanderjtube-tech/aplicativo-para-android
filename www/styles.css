@@ -307,3 +307,12 @@ body:has(#login:not(.hidden))::before{display:none}
 .acc-tablewrap{overflow-x:auto}
 .acc .data-table{min-width:0}
 .acc-wrap{padding:14px}
+
+/* ---------- Ingreso real ---------- */
+.login-msg{color:#C0392B;font-size:12px;font-weight:600;margin:8px 0;min-height:16px;line-height:1.35}
+[data-theme="dark"] .login-msg{color:#FF8A80}
+.demo-area>summary{cursor:pointer;list-style:none}
+.demo-area>summary::-webkit-details-marker{display:none}
+.demo-area:not([open])>.role-pills{display:none}
+#pwScreen.login-screen{min-height:100vh}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .login-msg{color:#FF8A80}}

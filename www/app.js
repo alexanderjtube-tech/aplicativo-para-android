@@ -9,7 +9,7 @@ let lang='es',role='presbitero',page='dashboard',filter='',selectedYear='2026',f
 ];
 const churches=[['Iglesia Central','Calle 15 # 8-42 · Montería','Pr. José Martínez','128'],['Iglesia Betania','Barrio La Granja · Montería','Pr. David López','86'],['Iglesia El Redentor','Carrera 7 · Cereté','Pr. Samuel Ríos','74'],['Iglesia Nueva Vida','Vía a Planeta Rica · Montería','Pr. Andrés Pérez','52']];
 const verseList=[['Todo lo que hagan, háganlo de corazón, como para el Señor.','Colosenses 3:23'],['El Señor es mi pastor, nada me faltará.','Salmos 23:1'],['Esfuércense y cobren ánimo; no teman ni tengan miedo.','Deuteronomio 31:6'],['Porque donde están dos o tres reunidos en mi nombre, allí estoy yo.','Mateo 18:20']];
-const I={es:{welcome:'CIRCUITO CÓRDOBA',signIn:'Bienvenido',signHint:'Ingresa tus credenciales para continuar.',userLabel:'Usuario',passwordLabel:'Contraseña',enter:'Ingresar',previewRole:'Vista de demostración por rol',workspace:'ESPACIO DE TRABAJO',helpTitle:'¿Necesitas ayuda?',helpText:'Consulta con el administrador del circuito.',logout:'Cerrar sesión',dashboard:'Panel general',churches:'Iglesias',finance:'Finanzas',secretary:'Secretaría',itaic:'ITAIC',pastors:'Pastores',teachers:'Maestros',overview:'Resumen',reports:'Informes',members:'Miembros',hello:'Buenos días',circuit:'Circuito Córdoba',newChurch:'Añadir iglesia',generate:'Generar informe',download:'Exportar',addMember:'Añadir miembro',addMovement:'Registrar movimiento',viewAll:'Ver todos',totalChurches:'Iglesias del circuito',totalMembers:'Miembros',baptized:'Bautizados',monthlyIncome:'Ingresos del mes',recentActivity:'Actividad reciente',churchOverview:'Iglesias del circuito',quickStats:'Resumen del circuito',active:'Activa',membersLabel:'miembros',churchLabel:'Iglesia',pastorLabel:'Pastor asignado',address:'Dirección',status:'Estado',actions:'Acciones',search:'Buscar…',allChurches:'Todas las iglesias',member:'Miembro',document:'Documento',age:'Edad',sex:'Sexo',civil:'Estado civil',baptism:'Bautismo',yes:'Bautizado',no:'No bautizado',balance:'Saldo actual',initial:'Saldo inicial',income:'Ingresos',expenses:'Egresos',final:'Saldo final',description:'Descripción',date:'Fecha',closePeriod:'Cerrar periodo',periodClosed:'Periodo cerrado',students:'Estudiantes',year1:'Primer año',year2:'Segundo año',year3:'Tercer año',campuses:'Sedes',teachersTitle:'Asignación de maestros',pastoral:'Administración pastoral',newPastor:'Añadir pastor',academic:'Preparación académica',enroll:'Inscribir estudiante',grades:'Calificaciones',all:'Todos',children:'Niños',men:'Caballeros',women:'Damas',churchDetail:'Detalle de iglesia',reportReady:'Informe generado y listo para exportar.',empty:'No hay registros para mostrar.',save:'Guardar',cancel:'Cancelar',name:'Nombres y apellidos',roleLabel:'Rol',select:'Seleccionar',monthlyReport:'Informe mensual',memberAdded:'Miembro guardado correctamente.',movementAdded:'Movimiento registrado correctamente.',churchAdded:'Iglesia añadida correctamente.',registered:'Registros',thisMonth:'Este mes',pending:'Pendiente',closed:'Cerrado',dateRange:'Periodo: enero – diciembre 2026',financeSubtitle:'Consulta y genera informes financieros del circuito.',secretarySubtitle:'Información y estadísticas de membresía del circuito.',churchesSubtitle:'Iglesias que conforman el Circuito Córdoba.',itaicSubtitle:'Instituto Teológico de la AIC.',pastorsSubtitle:'Equipo pastoral del circuito.',membersSubtitle:'Personas registradas en tu iglesia.',financeSubtitlePastor:'Movimientos y saldo del periodo actual.',noAccess:'Este módulo no está disponible para tu rol.'},en:{welcome:'CÓRDOBA CIRCUIT',signIn:'Welcome',signHint:'Sign in with your credentials to continue.',userLabel:'Username',passwordLabel:'Password',enter:'Sign in',previewRole:'Demo view by role',workspace:'WORKSPACE',helpTitle:'Need help?',helpText:'Contact the circuit administrator.',logout:'Sign out',dashboard:'Overview',churches:'Churches',finance:'Finance',secretary:'Secretariat',itaic:'ITAIC',pastors:'Pastors',teachers:'Teachers',overview:'Overview',reports:'Reports',members:'Members',hello:'Good morning',circuit:'Córdoba Circuit',newChurch:'Add church',generate:'Generate report',download:'Export',addMember:'Add member',addMovement:'Add transaction',viewAll:'View all',totalChurches:'Circuit churches',totalMembers:'Members',baptized:'Baptized',monthlyIncome:'Monthly income',recentActivity:'Recent activity',churchOverview:'Circuit churches',quickStats:'Circuit overview',active:'Active',membersLabel:'members',churchLabel:'Church',pastorLabel:'Assigned pastor',address:'Address',status:'Status',actions:'Actions',search:'Search…',allChurches:'All churches',member:'Member',document:'ID number',age:'Age',sex:'Gender',civil:'Marital status',baptism:'Baptism',yes:'Baptized',no:'Not baptized',balance:'Current balance',initial:'Opening balance',income:'Income',expenses:'Expenses',final:'Closing balance',description:'Description',date:'Date',closePeriod:'Close period',periodClosed:'Period closed',students:'Students',year1:'First year',year2:'Second year',year3:'Third year',campuses:'Campuses',teachersTitle:'Teacher assignments',pastoral:'Pastoral administration',newPastor:'Add pastor',academic:'Academic background',enroll:'Enroll student',grades:'Grades',all:'All',children:'Children',men:'Men',women:'Women',churchDetail:'Church details',reportReady:'Report generated and ready to export.',empty:'No records to display.',save:'Save',cancel:'Cancel',name:'Full name',roleLabel:'Role',select:'Select',monthlyReport:'Monthly report',memberAdded:'Member saved successfully.',movementAdded:'Transaction recorded successfully.',churchAdded:'Church added successfully.',registered:'Records',thisMonth:'This month',pending:'Pending',closed:'Closed',dateRange:'Period: January – December 2026',financeSubtitle:'Review and generate circuit financial reports.',secretarySubtitle:'Membership information and statistics for the circuit.',churchesSubtitle:'Churches that make up the Córdoba Circuit.',itaicSubtitle:'AIC Theological Institute.',pastorsSubtitle:'Pastoral team of the circuit.',membersSubtitle:'People registered in your church.',financeSubtitlePastor:'Transactions and balance for the current period.',noAccess:'This module is not available for your role.'}};
+const I={es:{welcome:'CIRCUITO CÓRDOBA',signIn:'Bienvenido',signHint:'Ingresa tus credenciales para continuar.',userLabel:'Cédula',passwordLabel:'Contraseña',enter:'Ingresar',previewRole:'Vista de demostración por rol',workspace:'ESPACIO DE TRABAJO',helpTitle:'¿Necesitas ayuda?',helpText:'Consulta con el administrador del circuito.',logout:'Cerrar sesión',dashboard:'Panel general',churches:'Iglesias',finance:'Finanzas',secretary:'Secretaría',itaic:'ITAIC',pastors:'Pastores',teachers:'Maestros',overview:'Resumen',reports:'Informes',members:'Miembros',hello:'Buenos días',circuit:'Circuito Córdoba',newChurch:'Añadir iglesia',generate:'Generar informe',download:'Exportar',addMember:'Añadir miembro',addMovement:'Registrar movimiento',viewAll:'Ver todos',totalChurches:'Iglesias del circuito',totalMembers:'Miembros',baptized:'Bautizados',monthlyIncome:'Ingresos del mes',recentActivity:'Actividad reciente',churchOverview:'Iglesias del circuito',quickStats:'Resumen del circuito',active:'Activa',membersLabel:'miembros',churchLabel:'Iglesia',pastorLabel:'Pastor asignado',address:'Dirección',status:'Estado',actions:'Acciones',search:'Buscar…',allChurches:'Todas las iglesias',member:'Miembro',document:'Documento',age:'Edad',sex:'Sexo',civil:'Estado civil',baptism:'Bautismo',yes:'Bautizado',no:'No bautizado',balance:'Saldo actual',initial:'Saldo inicial',income:'Ingresos',expenses:'Egresos',final:'Saldo final',description:'Descripción',date:'Fecha',closePeriod:'Cerrar periodo',periodClosed:'Periodo cerrado',students:'Estudiantes',year1:'Primer año',year2:'Segundo año',year3:'Tercer año',campuses:'Sedes',teachersTitle:'Asignación de maestros',pastoral:'Administración pastoral',newPastor:'Añadir pastor',academic:'Preparación académica',enroll:'Inscribir estudiante',grades:'Calificaciones',all:'Todos',children:'Niños',men:'Caballeros',women:'Damas',churchDetail:'Detalle de iglesia',reportReady:'Informe generado y listo para exportar.',empty:'No hay registros para mostrar.',save:'Guardar',cancel:'Cancelar',name:'Nombres y apellidos',roleLabel:'Rol',select:'Seleccionar',monthlyReport:'Informe mensual',memberAdded:'Miembro guardado correctamente.',movementAdded:'Movimiento registrado correctamente.',churchAdded:'Iglesia añadida correctamente.',registered:'Registros',thisMonth:'Este mes',pending:'Pendiente',closed:'Cerrado',dateRange:'Periodo: enero – diciembre 2026',financeSubtitle:'Consulta y genera informes financieros del circuito.',secretarySubtitle:'Información y estadísticas de membresía del circuito.',churchesSubtitle:'Iglesias que conforman el Circuito Córdoba.',itaicSubtitle:'Instituto Teológico de la AIC.',pastorsSubtitle:'Equipo pastoral del circuito.',membersSubtitle:'Personas registradas en tu iglesia.',financeSubtitlePastor:'Movimientos y saldo del periodo actual.',noAccess:'Este módulo no está disponible para tu rol.'},en:{welcome:'CÓRDOBA CIRCUIT',signIn:'Welcome',signHint:'Sign in with your credentials to continue.',userLabel:'ID number',passwordLabel:'Password',enter:'Sign in',previewRole:'Demo view by role',workspace:'WORKSPACE',helpTitle:'Need help?',helpText:'Contact the circuit administrator.',logout:'Sign out',dashboard:'Overview',churches:'Churches',finance:'Finance',secretary:'Secretariat',itaic:'ITAIC',pastors:'Pastors',teachers:'Teachers',overview:'Overview',reports:'Reports',members:'Members',hello:'Good morning',circuit:'Córdoba Circuit',newChurch:'Add church',generate:'Generate report',download:'Export',addMember:'Add member',addMovement:'Add transaction',viewAll:'View all',totalChurches:'Circuit churches',totalMembers:'Members',baptized:'Baptized',monthlyIncome:'Monthly income',recentActivity:'Recent activity',churchOverview:'Circuit churches',quickStats:'Circuit overview',active:'Active',membersLabel:'members',churchLabel:'Church',pastorLabel:'Assigned pastor',address:'Address',status:'Status',actions:'Actions',search:'Search…',allChurches:'All churches',member:'Member',document:'ID number',age:'Age',sex:'Gender',civil:'Marital status',baptism:'Baptism',yes:'Baptized',no:'Not baptized',balance:'Current balance',initial:'Opening balance',income:'Income',expenses:'Expenses',final:'Closing balance',description:'Description',date:'Date',closePeriod:'Close period',periodClosed:'Period closed',students:'Students',year1:'First year',year2:'Second year',year3:'Third year',campuses:'Campuses',teachersTitle:'Teacher assignments',pastoral:'Pastoral administration',newPastor:'Add pastor',academic:'Academic background',enroll:'Enroll student',grades:'Grades',all:'All',children:'Children',men:'Men',women:'Women',churchDetail:'Church details',reportReady:'Report generated and ready to export.',empty:'No records to display.',save:'Save',cancel:'Cancel',name:'Full name',roleLabel:'Role',select:'Select',monthlyReport:'Monthly report',memberAdded:'Member saved successfully.',movementAdded:'Transaction recorded successfully.',churchAdded:'Church added successfully.',registered:'Records',thisMonth:'This month',pending:'Pending',closed:'Closed',dateRange:'Period: January – December 2026',financeSubtitle:'Review and generate circuit financial reports.',secretarySubtitle:'Membership information and statistics for the circuit.',churchesSubtitle:'Churches that make up the Córdoba Circuit.',itaicSubtitle:'AIC Theological Institute.',pastorsSubtitle:'Pastoral team of the circuit.',membersSubtitle:'People registered in your church.',financeSubtitlePastor:'Transactions and balance for the current period.',noAccess:'This module is not available for your role.'}};
 const t=k=>I[lang][k]||({amount:lang==='es'?'Valor':'Amount'}[k])||k;
 function pickVerse(){let v=verseList[Math.floor(Math.random()*verseList.length)];$('#verse').innerHTML=`<span>“</span><p>${v[0]}</p><cite>${v[1]}</cite>`}
 pickVerse(); $('#loginLang').onclick=()=>{lang=lang==='es'?'en':'es';updateLogin()};function updateLogin(){$$('.login-screen [data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));$('#loginLang').textContent=lang==='es'?'EN':'ES';document.documentElement.lang=lang;}
@@ -2229,6 +2229,138 @@ financeTableRows=function(f){
   return rows;
 };
 
+
+/* ===================== Ingreso real (Supabase): cédula + contraseña ===================== */
+const SB_URL='https://zokdwjsqiudhfgldhidu.supabase.co',SB_KEY='sb_publishable_iRkgseL0iaCrtoXcQnWcHg_A350EocW',SESSION_KEY='aic-session';
+let session=null; /* {access_token,refresh_token,expires_at,perfil} */
+const sbEmail=c=>cleanId(c).toLowerCase()+'@cedula.invalid';
+const nowSec=()=>Math.floor(Date.now()/1000);
+async function sbFetch(path,o={}){
+  let ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),20000);
+  try{
+    let h={apikey:SB_KEY,'Content-Type':'application/json'};
+    if(o.token)h.Authorization='Bearer '+o.token;
+    if(o.accept)h.Accept=o.accept;
+    let r=await fetch(SB_URL+path,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined,signal:ctl.signal}),d=null;
+    try{d=await r.json()}catch(e){}
+    return {ok:r.ok,status:r.status,data:d};
+  }finally{clearTimeout(to)}
+}
+const PERFIL_COLS='id,cedula,nombre,titulo,rol,iglesias,correo,activo,debe_cambiar_clave';
+const sbPerfil=(token,id)=>sbFetch('/rest/v1/perfiles?id=eq.'+encodeURIComponent(id)+'&select='+PERFIL_COLS,{token,accept:'application/vnd.pgrst.object+json'});
+function saveSession(){try{localStorage.setItem(SESSION_KEY,JSON.stringify(session))}catch(e){}}
+function clearSession(){session=null;try{localStorage.removeItem(SESSION_KEY)}catch(e){}}
+function showLoginScreen(msg){
+  let pw=document.getElementById('pwScreen');if(pw)pw.remove();
+  $('#app').classList.add('hidden');$('#login').classList.remove('hidden');
+  $('#userInput').value='';$('#passInput').value='';loginMsg(msg||'');loginBusy(false);
+}
+function forceLogout(msg){clearSession();showLoginScreen(msg)}
+function loginMsg(t){let e=document.getElementById('loginMsg');if(e)e.textContent=t||''}
+function loginBusy(b){let f=$('#loginForm'),btn=f&&f.querySelector('button[type=submit]');if(btn)btn.disabled=!!b}
+/* Token vigente: renueva con la nube si está por vencer; sin señal sigue con el guardado */
+async function sbToken(){
+  if(!session)return null;
+  if(session.expires_at-60>nowSec())return session.access_token;
+  try{
+    let r=await sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:session.refresh_token}});
+    if(r.ok&&r.data){session.access_token=r.data.access_token;session.refresh_token=r.data.refresh_token;session.expires_at=nowSec()+(r.data.expires_in||3600);saveSession();return session.access_token}
+    if(r.status>=400&&r.status<500){forceLogout(L('Tu sesión venció. Ingresa de nuevo.','Your session expired. Sign in again.'));return null}
+  }catch(e){}
+  return session.access_token;
+}
+function displayName(p){return (p.titulo?p.titulo+' ':'')+p.nombre}
+function applyRealUser(){if(!session)return;let p=session.perfil;$('#userName').textContent=displayName(p);$('#avatar').textContent=String(p.nombre||'?').trim()[0].toUpperCase()}
+function enterApp(){
+  let pw=document.getElementById('pwScreen');if(pw)pw.remove();
+  let p=session.perfil;role=p.rol;
+  $('#userInput').value=p.cedula;$('#passInput').value='*';
+  login();
+  $('#userInput').value='';$('#passInput').value='';loginMsg('');loginBusy(false);
+  applyRealUser();
+}
+function afterAuth(lastClave){if(session.perfil.debe_cambiar_clave)showChangePassword(lastClave);else enterApp()}
+async function realLogin(){
+  let ced=cleanId($('#userInput').value),clave=$('#passInput').value;
+  if(!ced||!clave)return;
+  loginBusy(true);loginMsg('');
+  try{
+    let r=await sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:{email:sbEmail(ced),password:clave}});
+    if(!r.ok||!r.data||!r.data.access_token){
+      let code=r.data&&(r.data.error_code||r.data.code);
+      loginMsg(code==='invalid_credentials'||r.status===400&&!code?L('Cédula o contraseña incorrecta.','Wrong ID number or password.')
+        :code==='user_banned'?L('Esta cuenta está desactivada. Consulta con el presbítero.','This account is disabled. Ask the presbyter.')
+        :r.status===429?L('Demasiados intentos. Espera un momento y vuelve a probar.','Too many attempts. Wait a moment and try again.')
+        :L('No se pudo ingresar','Could not sign in')+' ('+r.status+(code?' · '+code:'')+').');
+      loginBusy(false);return;
+    }
+    let p=await sbPerfil(r.data.access_token,r.data.user.id);
+    if(!p.ok||!p.data){loginMsg(L('Tu cuenta no tiene un perfil asignado. Consulta con el presbítero.','Your account has no profile. Ask the presbyter.'));loginBusy(false);return}
+    if(!p.data.activo){loginMsg(L('Esta cuenta está desactivada. Consulta con el presbítero.','This account is disabled. Ask the presbyter.'));loginBusy(false);return}
+    session={access_token:r.data.access_token,refresh_token:r.data.refresh_token,expires_at:nowSec()+(r.data.expires_in||3600),perfil:p.data};
+    saveSession();loginBusy(false);afterAuth(clave);
+  }catch(e){
+    loginMsg(L('Sin conexión. El primer ingreso en este celular necesita internet.','No connection. The first sign-in on this phone needs internet.'));loginBusy(false);
+  }
+}
+/* Cambio obligatorio de la clave temporal */
+function showChangePassword(lastClave){
+  $('#login').classList.add('hidden');$('#app').classList.add('hidden');
+  let host=document.getElementById('pwScreen');
+  if(!host){host=document.createElement('main');host.id='pwScreen';host.className='login-screen';document.body.insertBefore(host,document.getElementById('app'))}
+  let eye='<button type="button" class="eye" aria-label="'+L('Mostrar contraseña','Show password')+'">◉</button>';
+  host.innerHTML=`<div class="login-mark" aria-hidden="true"><img class="seal-logo" src="Logo.png" alt=""><span>ASAMBLEA DE IGLESIAS CRISTIANAS<br>CONCILIO · AIC</span></div>
+  <section class="login-card"><div class="eyebrow">${L('PRIMER INGRESO','FIRST SIGN-IN')}</div><h1>${L('Crea tu contraseña','Create your password')}</h1>
+  <p class="muted">${L('Cambia la clave temporal por una personal de mínimo 8 caracteres.','Replace the temporary password with a personal one (at least 8 characters).')}</p>
+  <form id="pwForm"><label>${L('Nueva contraseña','New password')}</label><div class="password-wrap"><input id="pwNew" type="password" required minlength="8" autocomplete="new-password">${eye}</div>
+  <label>${L('Repite la contraseña','Repeat the password')}</label><div class="password-wrap"><input id="pwNew2" type="password" required minlength="8" autocomplete="new-password">${eye}</div>
+  <p id="pwMsg" class="login-msg"></p><button class="primary full" type="submit">${L('Guardar y continuar','Save and continue')} <span>→</span></button>
+  <button type="button" class="secondary full" id="pwCancel" style="margin-top:8px;width:100%">${L('Cancelar','Cancel')}</button></form></section>`;
+  host.querySelectorAll('.eye').forEach(b=>b.onclick=()=>{let i=b.previousElementSibling;i.type=i.type==='password'?'text':'password'});
+  let msg=t=>{host.querySelector('#pwMsg').textContent=t};
+  host.querySelector('#pwCancel').onclick=()=>forceLogout('');
+  host.querySelector('#pwForm').onsubmit=async e=>{
+    e.preventDefault();
+    let a=host.querySelector('#pwNew').value,b=host.querySelector('#pwNew2').value,btn=host.querySelector('button[type=submit]');
+    if(a.length<8)return msg(L('Usa mínimo 8 caracteres.','Use at least 8 characters.'));
+    if(a!==b)return msg(L('Las contraseñas no coinciden.','The passwords do not match.'));
+    if(lastClave&&a===lastClave)return msg(L('La nueva contraseña debe ser distinta de la temporal.','The new password must differ from the temporary one.'));
+    btn.disabled=true;msg('');
+    try{
+      let tok=await sbToken();if(!tok){btn.disabled=false;return}
+      let r=await sbFetch('/auth/v1/user',{method:'PUT',token:tok,body:{password:a}});
+      if(!r.ok){
+        let code=r.data&&(r.data.error_code||r.data.code);
+        msg(code==='same_password'?L('La nueva contraseña debe ser distinta de la actual.','The new password must differ from the current one.')
+          :code==='weak_password'?L('Esa contraseña es muy fácil de adivinar. Prueba con otra.','That password is too easy to guess. Try another one.')
+          :L('No se pudo guardar la contraseña','Could not save the password')+' ('+r.status+(code?' · '+code:'')+').');
+        btn.disabled=false;return;
+      }
+      await sbFetch('/rest/v1/rpc/marcar_clave_cambiada',{method:'POST',token:session.access_token,body:{}});
+      session.perfil.debe_cambiar_clave=false;saveSession();enterApp();
+    }catch(err){msg(L('Necesitas conexión a internet para cambiar la contraseña.','You need an internet connection to change the password.'));btn.disabled=false}
+  };
+}
+/* Cierre de sesión y sesión guardada */
+$('#loginForm').onsubmit=e=>{e.preventDefault();realLogin()};
+$('#logout').addEventListener('click',()=>{
+  if(session){let tok=session.access_token;sbFetch('/auth/v1/logout',{method:'POST',token:tok}).catch(()=>{})}
+  clearSession();$('#userInput').value='';$('#passInput').value='';loginMsg('');
+});
+$('#langToggle').addEventListener('click',()=>setTimeout(applyRealUser,0));
+async function restoreSession(){
+  let raw=null;try{raw=JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch(e){}
+  if(!raw||!raw.perfil||!raw.refresh_token)return;
+  session=raw;
+  try{
+    let tok=await sbToken();if(!session)return;
+    let p=await sbPerfil(tok,session.perfil.id);
+    if(p.ok&&p.data){if(!p.data.activo)return forceLogout(L('Tu cuenta fue desactivada. Consulta con el presbítero.','Your account was disabled. Ask the presbyter.'));session.perfil=p.data;saveSession()}
+    else if(p.status===401||p.status===403)return forceLogout(L('Tu sesión venció. Ingresa de nuevo.','Your session expired. Sign in again.'));
+  }catch(e){/* sin señal: sigue con la copia guardada en este celular */}
+  if(session)afterAuth('');
+}
+(function(){let raw=null;try{raw=JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch(e){}if(raw&&raw.perfil)$('#login').classList.add('hidden');setTimeout(restoreSession,100)})();
 
 /*__BOOT__*/
 /* Los datos de ejemplo se cargan al final, cuando todo el código ya está definido. Los módulos nuevos se agregan ANTES de esta línea. */
