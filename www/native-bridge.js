@@ -129,9 +129,9 @@
   }, true);
 
   /* ---------- Impresión / PDF ---------- */
-  function nativePrint(name) {
+  function nativePrint(name, landscape) {
     return plugin('NativePrint')
-      .print({ name: name || document.title || 'AIC' })
+      .print({ name: name || document.title || 'AIC', landscape: !!landscape })
       .catch(function (err) {
         console.error('Error al imprimir:', err);
         say('No se pudo abrir la impresión');
@@ -150,8 +150,11 @@
 
   function printReportHtml(html) {
     var parsed = new DOMParser().parseFromString(html, 'text/html');
-    var css = Array.prototype.map.call(parsed.querySelectorAll('style'), function (s) { return s.textContent; })
-      .join('\n')
+    var rawCss = Array.prototype.map.call(parsed.querySelectorAll('style'), function (s) { return s.textContent; })
+      .join('\n');
+    // informes anchos (varias columnas): la hoja se imprime en horizontal
+    var landscape = /@page\s*\{[^}]*landscape/i.test(rawCss);
+    var css = rawCss
       .replace(/@page\s*\{[^}]*\}/g, '')
       .replace(/(^|\})\s*body\s*\{/g, '$1.np-body{');
     var title = (parsed.title || document.title || 'Informe').trim();
@@ -167,7 +170,7 @@
     host.shadowRoot.innerHTML = '<style>' + css + '</style><div class="np-body">' + parsed.body.innerHTML + '</div>';
     document.body.classList.add('native-print-report');
     // pequeña pausa para que el navegador interno termine de pintar el informe
-    setTimeout(function () { nativePrint(title); }, 250);
+    setTimeout(function () { nativePrint(title, landscape); }, 250);
   }
 
   window.open = function (url) {

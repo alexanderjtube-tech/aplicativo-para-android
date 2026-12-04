@@ -81,7 +81,7 @@ function reportRows(kind,scope){if(kind.startsWith('itaic'))return itaicReportRo
 function reportScopeName(kind,scope){return kind.startsWith('itaic')?(scope==='General'?'ITAIC':`ITAIC · ${scope}`):role==='pastor'?'Iglesia Central':t('general')}
 function reportHtml(kind,scope){let title=kind==='itaic-finance'?t('itaicFinanceReport'):kind==='itaic-secretary'?t('itaicSecretaryReport'):kind==='finance'?t('finance'):t('secretary'),headers=reportHeader(kind,scope),rows=reportRows(kind,scope),body=rows.map((r,i)=>`<tr>${r.map(v=>i===0?`<th>${reportEsc(v)}</th>`:`<td>${reportEsc(v)}</td>`).join('')}</tr>`).join('');return `<article class="formal-report"><header class="report-letterhead"><div class="report-seal">AIC</div><div><b>${reportEsc(headers[0])}</b><span>${reportEsc(headers[1])}</span>${headers[2]?`<span>${reportEsc(headers[2])}</span>`:''}</div></header><h1>${reportEsc(title)}</h1><p class="report-date">${reportEsc(t('reportingPeriod'))}: ${new Date().toLocaleDateString(lang==='es'?'es-CO':'en-US')}</p><table class="formal-table">${body}</table><footer>${reportEsc(t('headerAic'))} · ${reportEsc(t('headerCircuit'))}</footer></article>`}
 function openReportBuilder(kind){activeReport=kind;let scopes=['General',...new Set(itaicCourses.map(c=>c.campus))],isItaic=kind.startsWith('itaic');let html=reportHtml(kind,isItaic?'General':reportScopeName(kind,'General'));$('#modalRoot').innerHTML=`<div class="modal-backdrop"><section class="modal report-modal"><div class="panel-head"><div><h2>${t('reportTitle')} · ${kind.includes('finance')?t('finance'):t('secretary')}</h2><p>${t('reportActions')}</p></div><button class="inline-actions" id="closeReport">×</button></div>${isItaic?`<div class="field"><label>${t('scopeCampus')}</label><select id="reportScope">${scopes.map(s=>`<option>${s==='General'?t('scopeGeneral'):s}</option>`).join('')}</select></div>`:''}<div id="reportPreview">${html}</div><div class="modal-actions report-actions"><button class="secondary" data-report-format="excel">${t('exportExcel')}</button><button class="secondary" data-report-format="word">${t('exportWord')}</button><button class="primary" data-report-format="pdf">${t('exportPdf')}</button></div></section></div>`;$('#closeReport').onclick=()=>$('#modalRoot').innerHTML='';const scopeValue=()=>{let v=$('#reportScope')?.value||'General';return v===t('scopeGeneral')?'General':v};$('#reportScope')?.addEventListener('change',()=>{$('#reportPreview').innerHTML=reportHtml(kind,scopeValue())});$$('[data-report-format]').forEach(b=>b.onclick=()=>exportFormalReport(kind,scopeValue(),b.dataset.reportFormat))}
-function exportFormalReport(kind,scope,format){let title=reportTitleFor(kind,scope,kind==='itaic-finance'?t('itaicFinanceReport'):kind==='itaic-secretary'?t('itaicSecretaryReport'):kind==='finance'?t('finance'):t('secretary')),html=reportHtml(kind,scope),rows=reportRows(kind,scope),safeTitle=reportFileBase(title);if(format==='pdf'){let w=window.open('','_blank');if(!w){notify('Permite las ventanas emergentes para imprimir el informe.');return}w.document.write(`<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"color-scheme\" content=\"light\"><title>${reportEsc(safeTitle)}</title><style>:root{color-scheme:light}html,body{background:#fff;color:#14233A}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font:14px Arial,Helvetica,sans-serif;padding:30px}.formal-report{max-width:900px;margin:auto}.report-letterhead{display:flex;gap:15px;border-bottom:2px solid #16406F;padding-bottom:15px;align-items:center}.report-letterhead b{color:#16406F;font-size:17px}.report-letterhead span{display:block;margin-top:5px;color:#5f6e82}.formal-report h1{color:#16406F;font-size:22px}.report-date{color:#5f6e82}.formal-table{width:100%;border-collapse:collapse}.formal-table td,.formal-table th{border:1px solid #cdd5e0;padding:7px 9px;text-align:left;vertical-align:middle}.formal-table th{background:#16406F;color:#fff}.formal-table tr.sec td{background:#EEF2F8;color:#16406F;font-weight:700}.formal-table tr.tot td{background:#F3F6FA;font-weight:700}.formal-table td.num,.formal-table th.num{text-align:right;white-space:nowrap}.formal-table tr{page-break-inside:avoid}.formal-report footer{margin-top:35px;border-top:1px solid #16406F;padding-top:10px;color:#5f6e82;font-size:12px}@page{margin:18mm}</style></head><body>${html}<script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close();return}if(format==='word'){exportDocx(kind,scope,title,safeTitle);return}if(format==='excel'){exportXlsx(kind,scope,title,safeTitle);return}let body=`<html><head><meta charset="utf-8"><title>${reportEsc(title)}</title><style>body{font-family:Arial;color:#14233A}.report-letterhead{border-bottom:2px solid #16406F;padding:0 0 12px;margin-bottom:20px}.report-letterhead span{display:block;margin-top:4px}.report-seal{font-weight:bold;color:#16406F}.formal-report h1{font-size:22px}.report-date{color:#5f6e82}.formal-table{border-collapse:collapse;width:100%}.formal-table td,.formal-table th{border:1px solid #cdd5e0;padding:8px;text-align:left}.formal-report footer{margin-top:30px;border-top:1px solid #ccc;padding-top:8px}</style></head><body>${html}</body></html>`;let mime= format==='excel'?'application/vnd.ms-excel':'application/msword',ext=format==='excel'?'xls':'doc';downloadFile(body,`${safeTitle}.`+ext,mime);notify(t('reportGenerated'))}
+function exportFormalReport(kind,scope,format){let title=reportTitleFor(kind,scope,kind==='itaic-finance'?t('itaicFinanceReport'):kind==='itaic-secretary'?t('itaicSecretaryReport'):kind==='finance'?t('finance'):t('secretary')),html=reportHtml(kind,scope),rows=reportRows(kind,scope),safeTitle=reportFileBase(title),wide=Math.max.apply(null,rows.map(r=>r.length))>=6;if(format==='pdf'){let w=window.open('','_blank');if(!w){notify('Permite las ventanas emergentes para imprimir el informe.');return}w.document.write(`<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"color-scheme\" content=\"light\"><title>${reportEsc(safeTitle)}</title><style>:root{color-scheme:light}html,body{background:#fff;color:#14233A}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font:14px Arial,Helvetica,sans-serif;padding:30px}.formal-report{max-width:${wide?'1100px':'900px'};margin:auto}.report-letterhead{display:flex;gap:15px;border-bottom:2px solid #16406F;padding-bottom:15px;align-items:center}.report-letterhead b{color:#16406F;font-size:17px}.report-letterhead span{display:block;margin-top:5px;color:#5f6e82}.formal-report h1{color:#16406F;font-size:22px}.report-date{color:#5f6e82}.formal-table{width:100%;border-collapse:collapse}.formal-table td,.formal-table th{border:1px solid #cdd5e0;padding:7px 9px;text-align:left;vertical-align:middle}.formal-table th{background:#16406F;color:#fff}.formal-table tr.sec td{background:#EEF2F8;color:#16406F;font-weight:700}.formal-table tr.tot td{background:#F3F6FA;font-weight:700}.formal-table td.num,.formal-table th.num{text-align:right;white-space:nowrap}.formal-table tr{page-break-inside:avoid}.formal-report footer{margin-top:35px;border-top:1px solid #16406F;padding-top:10px;color:#5f6e82;font-size:12px}@page{margin:${wide?'12mm;size:A4 landscape':'18mm'}}</style></head><body>${html}<script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close();return}if(format==='word'){exportDocx(kind,scope,title,safeTitle);return}if(format==='excel'){exportXlsx(kind,scope,title,safeTitle);return}let body=`<html><head><meta charset="utf-8"><title>${reportEsc(title)}</title><style>body{font-family:Arial;color:#14233A}.report-letterhead{border-bottom:2px solid #16406F;padding:0 0 12px;margin-bottom:20px}.report-letterhead span{display:block;margin-top:4px}.report-seal{font-weight:bold;color:#16406F}.formal-report h1{font-size:22px}.report-date{color:#5f6e82}.formal-table{border-collapse:collapse;width:100%}.formal-table td,.formal-table th{border:1px solid #cdd5e0;padding:8px;text-align:left}.formal-report footer{margin-top:30px;border-top:1px solid #ccc;padding-top:8px}</style></head><body>${html}</body></html>`;let mime= format==='excel'?'application/vnd.ms-excel':'application/msword',ext=format==='excel'?'xls':'doc';downloadFile(body,`${safeTitle}.`+ext,mime);notify(t('reportGenerated'))}
 function downloadFile(content,name,mime){name=uniqueFileName(name);let blob=new Blob([content],{type:`${mime};charset=utf-8`}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function itaicFinancePage(){let totalDue=itaicPayments.reduce((a,p)=>a+p.due,0),collected=itaicPayments.reduce((a,p)=>a+p.paid,0),paid=itaicPayments.filter(p=>p.paid>=p.due).length,owing=itaicPayments.length-paid;return `${pageHead(t('itaicFinance'),t('itaicFinanceReport'),`<button class="secondary" data-report="itaic-finance">${t('generate')} →</button>`)}${stats([['◈',t('totalCollected'),`$${collected.toLocaleString('es-CO')}`,t('paid')],['◌',t('outstanding'),`$${(totalDue-collected).toLocaleString('es-CO')}`,t('owed')],['✓',t('paidAccounts'),paid,t('paymentFullyPaid')],['!',t('owingAccounts'),owing,t('paymentPartial')]])}<section class="table-card"><div class="table-tools"><b>${t('verifyPayments')}</b></div><table class="data-table"><thead><tr><th>${t('student')}</th><th>${t('tuition')}</th><th>${t('paid')}</th><th>${t('owed')}</th><th>${t('paymentStatus')}</th><th></th></tr></thead><tbody>${itaicPayments.map(p=>{let m=members.find(x=>x.id===p.id),due=p.due-p.paid;return `<tr><td><strong>${m?.name||p.id}</strong></td><td>$${p.due.toLocaleString('es-CO')}</td><td>$${p.paid.toLocaleString('es-CO')}</td><td>$${due.toLocaleString('es-CO')}</td><td><span class="status ${due?'pending':''}">${due?t('paymentPartial'):t('paymentFullyPaid')}</span></td><td>${role==='itaic'?`<button class="secondary" data-payment-student="${p.id}">${t('markPayment')}</button>`:''}</td></tr>`}).join('')}</tbody></table></section>`}
 function itaicAdminPage(){let canManage=role==='itaic',actions=`<button class="secondary" data-report="itaic-secretary">${t('studentsReport')} · ${t('generate')}</button>${canManage?`<button class="primary" data-modal="teacher">＋ ${t('assignTeacher')}</button>`:''}`;return `${pageHead(t('itaic'),t('itaicAdmin'),actions)}<div class="stats-grid">${[['▣',t('students'),'5',t('registered')],['⌂',t('campuses'),'2',lang==='es'?'sedes activas':'active campuses'],['♙',t('teachersTitle'),teacherAssignments.length,lang==='es'?'asignaciones activas':'active assignments'],['◈',t('totalCollected'),`$${itaicPayments.reduce((n,p)=>n+p.paid,0).toLocaleString('es-CO')}`,t('itaicFinance')]].map(a=>`<article class="stat-card"><div class="stat-top"><span>${a[1]}</span><span class="stat-icon">${a[0]}</span></div><div class="stat-value">${a[2]}</div><div class="stat-note">${a[3]}</div></article>`).join('')}</div><section class="panel"><div class="panel-head"><div><h2>${t('courseGroups')}</h2><p>${t('courseGroupsHint')}</p></div></div>${itaicCourses.map(c=>`<div class="church-row"><div class="church-emblem">✧</div><div><b>${t(c.year)} · ${c.campus}</b><small>${t('teacherLabel')}: ${c.teacher||t('select')}</small></div><div class="row-end"><b>${c.students.length}</b><small>${t('students').toLowerCase()}</small></div><button class="text-link" data-admin-course="${c.id}">${t('gradesCheck')} →</button></div>`).join('')}</section><section class="panel"><div class="panel-head"><div><h2>${t('assignments')}</h2><p>${t('editAssignment')}</p></div>${canManage?`<button class="secondary" data-modal="teacher">＋ ${t('assignTeacher')}</button>`:''}</div>${teacherAssignments.map(a=>{let c=itaicCourses.find(x=>x.id===a.course);return `<div class="church-row"><div class="church-emblem">♙</div><div><b>${a.teacher}</b><small>${t(c.year)} · ${c.campus}</small></div>${canManage?`<button class="inline-actions" data-remove-assignment="${a.course}">×</button>`:''}</div>`}).join('')}</section>`}
@@ -1588,9 +1588,9 @@ function buildDocxZip(kind,scope){
   let title=reportTitleFor(kind,scope,kind.endsWith('finance')||kind==='finance'?t('financialReportTitle'):t('generalReportTitle')),headers=reportHeader(kind,scope),rows=reportRows(kind,scope);
   rows=rows.map(r=>r.map((v,ci)=>(kind==='finance'||kind==='period-finance')&&ci===r.length-1&&typeof v==='number'?`$${v.toLocaleString('es-CO')}`:String(v==null?'':v)));
   let cols=Math.max.apply(null,rows.map(r=>r.length)),landscape=cols>=6,total=landscape?14838:9026;
-  let weights=[];for(let c=0;c<cols;c++){let m=Math.max.apply(null,rows.map(r=>String(r[c]||'').length));weights.push(Math.min(Math.max(m,6),42))}
+  let weights=[];for(let c=0;c<cols;c++){let m=Math.max.apply(null,rows.map((r,ri)=>{let k=rowKind(r,ri),n=String(r[c]||'').length;return k==='sec'?0:k==='head'?Math.min(n,16):n}));weights.push(Math.min(Math.max(m,6),42))}
   let sw=weights.reduce((a,b)=>a+b,0),widths=weights.map(w=>Math.floor(total*w/sw));
-  let numeric=[];for(let c=0;c<cols;c++){let body=rows.slice(1).map(r=>r[c]).filter(v=>v!==undefined&&v!==''),n=body.filter(isNumericCell).length;numeric.push(c>0&&body.length>0&&n/body.length>=0.6)}
+  let numeric=[];for(let c=0;c<cols;c++){let body=rows.filter((r,ri)=>{let k=rowKind(r,ri);return k!=='head'&&k!=='sec'}).map(r=>r[c]).filter(v=>v!==undefined&&v!==''),n=body.filter(isNumericCell).length;numeric.push(c>0&&body.length>0&&n/body.length>=0.6)}
   let borders=['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="single" w:sz="4" w:space="0" w:color="CDD5E0"/>`).join('');
   let tbl=`<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/><w:tblBorders>${borders}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${widths.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>`;
   rows.forEach((r,ri)=>{
@@ -1598,12 +1598,12 @@ function buildDocxZip(kind,scope){
     let rk=rowKind(r,ri),section=rk==='sec',totalRow=rk==='tot';
     for(let c=0;c<cols;c++){
       let v=r[c]===undefined?'':r[c],o={jc:numeric[c]?'right':undefined};
-      if(ri===0){o.fill=DOCX_COLOR;o.color='FFFFFF';o.b=true}
+      if(rk==='head'){o.fill=DOCX_COLOR;o.color='FFFFFF';o.b=true}
       else if(section){o.fill='EEF2F8';o.b=true;o.color=DOCX_COLOR}
       else if(totalRow){o.b=true;o.fill='F3F6FA'}
       cells.push(docxCell(v,widths[c],o));
     }
-    tbl+=`<w:tr>${ri===0?'<w:trPr><w:tblHeader/></w:trPr>':''}${cells.join('')}</w:tr>`;
+    tbl+=`<w:tr>${rk==='head'&&ri===0?'<w:trPr><w:tblHeader/></w:trPr>':''}${cells.join('')}</w:tr>`;
   });
   tbl+='</w:tbl>';
   let logoNs='xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
@@ -2022,7 +2022,9 @@ function uniqueFileName(name){
   return m?`${m[1]} (${reportStamp()})${m[2]}`:`${name} (${reportStamp()})`;
 }
 function rowKind(r,ri){
-  if(ri===0)return 'head';
+  let first=String(r[0]==null?'':r[0]).trim(),restEmpty=r.slice(1).every(v=>String(v).trim()==='');
+  if(ri===0)return (r.length>1&&first!==''&&restEmpty)?'sec':'head';
+  if(r.length>2&&/^(alumno|student)$/i.test(first)&&!restEmpty)return 'head'; /* encabezado propio de cada tabla (una por materia o año) */
   if(r.length>0&&String(r[0]).trim()!==''&&r.slice(1).every(v=>String(v).trim()===''))return 'sec';
   for(let i=0;i<Math.min(r.length,5);i++)if(/^(total|subtotal|nota final|final grade|promedio|average|saldo final|closing balance)\b/i.test(String(r[i]).trim()))return 'tot';
   return 'row';
@@ -2031,7 +2033,7 @@ const ID_HEADER=/doc|c[eé]dula|identif|^id$/i;
 function numericColumns(rows,cols){
   let out=[];
   for(let c=0;c<cols;c++){
-    let head=String((rows[0]||[])[c]||''),body=rows.slice(1).map(r=>r[c]).filter(v=>v!==undefined&&String(v).trim()!==''),n=body.filter(isNumericCell).length;
+    let hr=rows.find((r,i)=>rowKind(r,i)==='head')||rows[0]||[],head=String(hr[c]||''),body=rows.filter((r,i)=>{let k=rowKind(r,i);return k!=='head'&&k!=='sec'}).map(r=>r[c]).filter(v=>v!==undefined&&String(v).trim()!==''),n=body.filter(isNumericCell).length;
     out.push(c>0&&!ID_HEADER.test(head)&&body.length>0&&n/body.length>=0.6);
   }
   return out;
@@ -2040,7 +2042,7 @@ reportHtml=function(kind,scope){
   let title=reportTitleFor(kind,scope,kind.endsWith('finance')||kind==='finance'?t('financialReportTitle'):t('generalReportTitle')),headers=reportHeader(kind,scope),raw=reportRows(kind,scope);
   let rows=raw.map(r=>r.map((v,ci)=>MONEY_KINDS.includes(kind)&&ci===r.length-1&&typeof v==='number'?`$${v.toLocaleString('es-CO')}`:v));
   let cols=Math.max.apply(null,rows.map(r=>r.length)),num=numericColumns(rows,cols);
-  let body=rows.map((r,i)=>{let k=rowKind(r,i);return `<tr class="${k==='sec'?'sec':k==='tot'?'tot':''}">${r.map((v,ci)=>{let cl=num[ci]?' class="num"':'';return i===0?`<th${cl}>${reportEsc(v)}</th>`:`<td${cl}>${reportEsc(v)}</td>`}).join('')}</tr>`}).join('');
+  let body=rows.map((r,i)=>{let k=rowKind(r,i);return `<tr class="${k==='sec'?'sec':k==='tot'?'tot':''}">${r.map((v,ci)=>{let cl=num[ci]?' class="num"':'';return k==='head'?`<th${cl}>${reportEsc(v)}</th>`:`<td${cl}>${reportEsc(v)}</td>`}).join('')}</tr>`}).join('');
   return `<article class="formal-report"><header class="report-letterhead"><img class="report-mark" style="width:58px;height:58px;object-fit:contain;flex:none" src="${window.AIC_REPORT_LOGO}" alt="Logo de la AIC"><div><b>${reportEsc(headers[0])}</b><span>${reportEsc(headers[1])}</span>${headers[2]?`<span>${reportEsc(headers[2])}</span>`:''}</div></header><h1>${reportEsc(title)}</h1><p class="report-date">${reportEsc(t('reportingPeriod'))}: ${new Date().toLocaleDateString(lang==='es'?'es-CO':'en-US')}</p><table class="formal-table">${body}</table><footer>${reportEsc(t('headerAic'))} · ${reportEsc(t('headerCircuit'))}</footer></article>`;
 };
 
@@ -2054,16 +2056,16 @@ function xlsxValue(v,header,kind,isLast){
   if(m){let n=Number(m[2].replace(/\./g,''));if(m[1]==='-')n=-n;return {t:'n',v:n,fmt:'cur'}}
   m=/^([+-]?\d+(?:\.\d+)?)%$/.exec(str);
   if(m)return {t:'n',v:Number(m[1])/100,fmt:'pct'};
-  if(/^(nota final|nota|promedio|final grade|grade|average)$/i.test(header)&&/^\d+(\.\d+)?$/.test(str))return {t:'n',v:Number(str),fmt:'dec'};
+  if((/^(nota final|nota|promedio|final grade|grade|average)$/i.test(header)||/%\)\s*$/.test(header))&&/^\d+(\.\d+)?$/.test(str))return {t:'n',v:Number(str),fmt:'dec'};
   if(/^(edad|age)$/i.test(header)&&/^\d+$/.test(str))return {t:'n',v:Number(str),fmt:'int'};
   return {t:'s',v:str};
 }
 function buildXlsxZip(kind,scope){
   if(typeof JSZip==='undefined')throw new Error('JSZip no disponible');
   let title=reportTitleFor(kind,scope,kind.endsWith('finance')||kind==='finance'?t('financialReportTitle'):t('generalReportTitle')),headers=reportHeader(kind,scope),raw=reportRows(kind,scope);
-  let cols=Math.max.apply(null,raw.map(r=>r.length)),head=raw[0]||[];
-  let conv=raw.map((r,ri)=>{let o=[];for(let c=0;c<cols;c++)o.push(ri===0?{t:'s',v:String(r[c]==null?'':r[c])}:xlsxValue(r[c],String(head[c]||''),kind,c===r.length-1));return o});
-  let numeric=[];for(let c=0;c<cols;c++){let body=conv.slice(1).map(o=>o[c]).filter(x=>!(x.t==='s'&&x.v==='')),n=body.filter(x=>x.t==='n').length;numeric.push(c>0&&body.length>0&&n/body.length>=0.6)}
+  let cols=Math.max.apply(null,raw.map(r=>r.length)),kinds=raw.map((r,i)=>rowKind(r,i)),curHead=[];
+  let conv=raw.map((r,ri)=>{if(kinds[ri]==='head')curHead=r;let o=[];for(let c=0;c<cols;c++)o.push(kinds[ri]==='head'?{t:'s',v:String(r[c]==null?'':r[c])}:xlsxValue(r[c],String(curHead[c]||''),kind,c===r.length-1));return o});
+  let numeric=[];for(let c=0;c<cols;c++){let body=conv.filter((o,i)=>kinds[i]!=='head'&&kinds[i]!=='sec').map(o=>o[c]).filter(x=>!(x.t==='s'&&x.v==='')),n=body.filter(x=>x.t==='n').length;numeric.push(c>0&&body.length>0&&n/body.length>=0.6)}
   const ST={head:1,headR:2,txt:3,cur:4,pct:5,dec:6,int:7,sec:8,tTxt:10,tCur:11,tPct:12,tDec:13,tInt:14,title:15,org:16,meta:17};
   let top=[[headers[0],ST.org],[headers[1],ST.meta],[headers[2],ST.meta]].filter(x=>x[0]),dateText=`${t('reportingPeriod')}: ${new Date().toLocaleDateString(lang==='es'?'es-CO':'en-US')}`;
   let rowsXml='',merges=[],rn=1,esc=xmlEsc;
@@ -2078,16 +2080,16 @@ function buildXlsxZip(kind,scope){
     let kind2=rowKind(raw[ri],ri),cells='';
     o.forEach((x,c)=>{
       let ref=xlsxCol(c)+rn,st;
-      if(ri===0)st=numeric[c]?ST.headR:ST.head;
+      if(kind2==='head')st=numeric[c]?ST.headR:ST.head;
       else if(kind2==='sec')st=ST.sec;
       else if(kind2==='tot')st=x.t==='n'?({cur:ST.tCur,pct:ST.tPct,dec:ST.tDec,int:ST.tInt}[x.fmt]||ST.tInt):ST.tTxt;
       else st=x.t==='n'?({cur:ST.cur,pct:ST.pct,dec:ST.dec,int:ST.int}[x.fmt]||ST.int):ST.txt;
       let len=x.t==='n'?(x.fmt==='cur'?String(Math.abs(Math.round(x.v))).length*1.25+3:8):String(x.v).length;
-      if(ri>0&&kind2==='sec'&&c===0)len=Math.min(len,24);
+      if(kind2==='sec'&&c===0)len=Math.min(len,24);
       widths[c]=Math.max(widths[c],Math.min(len,52));
       cells+=x.t==='n'?`<c r="${ref}" s="${st}"><v>${x.v}</v></c>`:inl(ref,x.v,st);
     });
-    rowsXml+=`<row r="${rn}"${ri===0?' ht="22" customHeight="1"':''}>${cells}</row>`;rn++;
+    rowsXml+=`<row r="${rn}"${kind2==='head'?' ht="22" customHeight="1"':''}>${cells}</row>`;rn++;
   });
   let colsXml='<cols>'+widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${Math.min(Math.max(w*1.12+2,11),50).toFixed(1)}" customWidth="1"/>`).join('')+'</cols>';
   let landscape=cols>=6;
@@ -2115,12 +2117,6 @@ function exportXlsx(kind,scope,title,safeTitle){
   try{buildXlsxZip(kind,scope).generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}).then(blob=>{downloadBlob(blob,`${safeTitle}.xlsx`);notify(t('reportGenerated'))}).catch(fail)}catch(err){fail(err)}
 }
 
-/*__BOOT__*/
-/* Los datos de ejemplo se cargan al final, cuando todo el código ya está definido. Los módulos nuevos se agregan ANTES de esta línea. */
-seedDemoData();
-seedPastors();
-
-
 /* ===================== Entrega 17 (punto 1a): ITAIC en desplegables Sede → Año → Materia ===================== */
 let accOpen={};
 document.addEventListener('toggle',e=>{let el=e.target;if(el&&el.tagName==='DETAILS'&&el.dataset&&el.dataset.acc)accOpen[el.dataset.acc]=el.open},true);
@@ -2139,6 +2135,17 @@ function accGroup(items,campusOf,yearOf){
 }
 const accYearLabel=y=>y?t(y):'—';
 
+/* ---------- Matriz de notas de una materia: una columna por evaluación + nota final + resultado ---------- */
+function matrixOf(x,ids,pad){
+  let as=courseAssessments[x.id]||[],blank=n=>Array(Math.max(0,n)).fill('');
+  let head=[L('Alumno','Student'),L('Documento','ID')].concat(as.map(a=>`${a.name} (${a.weight}%)`),blank(pad-as.length),[L('Nota final','Final grade'),L('Resultado','Result')]);
+  let sorted=ids.slice().sort((a,b)=>studentName(a).localeCompare(studentName(b)));
+  let finals=[],rows=sorted.map(id=>{let g=weightedTotal(x,id);finals.push(g);return [studentName(id),id].concat(as.map(a=>a.grades[id]!==undefined&&a.grades[id]!==''?Number(a.grades[id]).toFixed(1):'—'),blank(pad-as.length),[g.toFixed(2),resultLabel(g)])});
+  let avgs=as.map(a=>{let v=sorted.map(id=>a.grades[id]).filter(g=>g!==undefined&&g!=='').map(Number);return v.length?(v.reduce((p,q)=>p+q,0)/v.length).toFixed(1):'—'});
+  let foot=[L('Promedio','Average'),''].concat(avgs,blank(pad-as.length),[finals.length?(finals.reduce((p,q)=>p+q,0)/finals.length).toFixed(2):'—',`${finals.filter(passed).length}/${finals.length} ${L('aprueban','pass')}`]);
+  return {head,rows,foot};
+}
+
 /* ---------- Notas: Sede → Año → Materia → estudiantes ---------- */
 itaicGradesPage=function(){
   let base=visibleSections(),f=itfFix(gradeFilter,base),secs=itfSections(f,base).filter(x=>x.students.length);
@@ -2147,20 +2154,15 @@ itaicGradesPage=function(){
   let st=f.student?[['♙',L('Alumno','Student'),1,studentName(f.student)],['▣',L('Materias','Subjects'),secs.filter(x=>x.students.includes(f.student)).length,L('que cursa','enrolled')]]:[['♙',t('students'),studs.size,L('en el filtro','in the filter')],['▣',L('Materias','Subjects'),new Set(secs.map(x=>x.subjectId)).size,L('con alumnos','with students')],['✎',L('Promedio','Average'),avg,L('nota final','final grade')],['✓',L('Aprobación','Pass rate'),finals.length?Math.round(finals.filter(passed).length/finals.length*100)+'%':'—',`≥ ${itaicSettings.passMin.toFixed(1)}`]];
   let nStud=ids=>new Set(ids).size,grp=accGroup(secs,x=>x.campus,x=>x.year);
   let sectionBody=x=>{
-    if(f.student){
-      let rows=(courseAssessments[x.id]||[]).map(a=>[reportEsc(a.name),a.weight+'%',a.grades[f.student]!==undefined?Number(a.grades[f.student]).toFixed(1):'—']),fin=weightedTotal(x,f.student);
-      rows.push([L('NOTA FINAL','FINAL GRADE'),'',reportEsc(`${fin.toFixed(2)} · ${resultLabel(fin)}`)]);
-      return accTable([L('Evaluación','Assessment'),L('Peso','Weight'),L('Nota','Grade')],rows,[rows.length-1]);
-    }
-    let rows=x.students.slice().sort((a,b)=>studentName(a).localeCompare(studentName(b))).map(id=>{let g=weightedTotal(x,id);return [`<strong>${reportEsc(studentName(id))}</strong>`,reportEsc(id),g.toFixed(2),reportEsc(resultLabel(g))]});
-    return accTable([L('Alumno','Student'),L('Documento','ID'),L('Nota final','Final grade'),L('Resultado','Result')],rows);
+    let ids=f.student?[f.student]:x.students,m=matrixOf(x,ids,0);
+    return accTable(m.head,m.rows.concat([m.foot]),[m.rows.length]);
   };
   let html=grp.map((c,ci)=>{
     let cKey='g|'+c.campus,cStud=nStud(c.years.flatMap(y=>y.items.flatMap(x=>x.students)));
     let body=c.years.map(y=>{
       let yKey=cKey+'|'+y.year,yStud=nStud(y.items.flatMap(x=>x.students));
       let inner=y.items.map(x=>{
-        let gs=x.students.map(id=>weightedTotal(x,id)),meta=f.student?'':`${x.students.length} ${L('alumnos','students')} · ${L('Prom.','Avg.')} ${(gs.reduce((a,b)=>a+b,0)/gs.length).toFixed(2)}`;
+        let gs=x.students.map(id=>weightedTotal(x,id)),ne=(courseAssessments[x.id]||[]).length,meta=f.student?`${ne} ${L('evaluaciones','assessments')}`:`${x.students.length} ${L('alumnos','students')} · ${ne} ${L('evaluaciones','assessments')} · ${L('Prom.','Avg.')} ${(gs.reduce((a,b)=>a+b,0)/gs.length).toFixed(2)}`;
         return accBlock(yKey+'|'+x.subjectId,false,3,reportEsc(x.subjectName),meta,sectionBody(x));
       }).join('');
       return accBlock(yKey,false,2,reportEsc(accYearLabel(y.year)),`${y.items.length} ${L('materias','subjects')} · ${yStud} ${L('alumnos','students')}`,inner);
@@ -2187,3 +2189,49 @@ itaicFinancePage=function(){
   }).join('');
   return `${pageHead(L('Financiero','Financial'),scopeNote(),`<button class="primary" data-it9="moneyReport">${t('generate')} →</button>`)}${itfBar('money',f,base,true)}${stats([['◈',t('totalCollected'),money(paid),t('paid')],['◌',t('outstanding'),money(due-paid),t('owed')],['✓',t('paidAccounts'),ok,t('paymentFullyPaid')],['!',t('owingAccounts'),list.length-ok,t('paymentPartial')]])}${html?`<section class="panel acc-wrap">${html}</section>`:accEmpty()}`;
 };
+
+
+/* ---------- Informes (punto 1b): mismo orden que la pantalla ---------- */
+const accSecSort=(a,b)=>a.subjectName.localeCompare(b.subjectName);
+academicRowsF=function(f){
+  let secs=itfSections(f).filter(x=>x.students.length),grp=accGroup(secs,x=>x.campus,x=>x.year);
+  if(!grp.length)return [[L('Sin registros para este filtro','No records for this filter')]];
+  let maxE=Math.max.apply(null,secs.map(x=>(courseAssessments[x.id]||[]).length)),cols=4+maxE,rows=[];
+  let pad=r=>{r=r.slice();while(r.length<cols)r.push('');return r};
+  grp.forEach(c=>{
+    rows.push(pad([c.campus.toUpperCase()]));
+    c.years.forEach(y=>{
+      rows.push(pad([accYearLabel(y.year)]));
+      y.items.slice().sort(accSecSort).forEach(x=>{
+        let m=matrixOf(x,f.student?[f.student]:x.students,maxE);
+        rows.push(pad([`${L('Materia','Subject')}: ${x.subjectName}`]));rows.push(pad(m.head));m.rows.forEach(r=>rows.push(pad(r)));rows.push(pad(m.foot));
+      });
+    });
+  });
+  return rows;
+};
+financeTableRows=function(f){
+  let list=moneyStudents(f),grp=accGroup(list,r=>r.campus,r=>r.yearKey);
+  if(!grp.length)return [[L('Sin registros para este filtro','No records for this filter')]];
+  let cols=6,rows=[],pad=r=>{r=r.slice();while(r.length<cols)r.push('');return r};
+  let tot=(label,a)=>{let d=a.reduce((n,r)=>n+r.due,0),p=a.reduce((n,r)=>n+r.paid,0);return pad([label,`${a.length} ${L('alumnos','students')}`,money(d),money(p),money(d-p),`${a.filter(r=>r.paid>=r.due).length} ${L('al día','paid up')}`])};
+  grp.forEach(c=>{
+    rows.push(pad([c.campus.toUpperCase()]));
+    c.years.forEach(y=>{
+      rows.push(pad([accYearLabel(y.year)]));
+      rows.push([L('Alumno','Student'),L('Documento','ID'),L('Valor anual','Annual tuition'),L('Abonado','Paid'),L('Saldo','Balance'),L('Estado','Status')]);
+      y.items.forEach(r=>rows.push([r.name,r.id,money(r.due),money(r.paid),money(r.due-r.paid),r.paid>=r.due?t('paymentFullyPaid'):t('paymentPartial')]));
+      rows.push(tot(`${L('Total','Total')} · ${accYearLabel(y.year)}`,y.items));
+    });
+    rows.push(tot(`${L('Subtotal','Subtotal')} · ${c.campus}`,c.years.flatMap(y=>y.items)));
+  });
+  if(grp.length>1)rows.push(tot(L('TOTAL GENERAL','GRAND TOTAL'),list));
+  return rows;
+};
+
+
+/*__BOOT__*/
+/* Los datos de ejemplo se cargan al final, cuando todo el código ya está definido. Los módulos nuevos se agregan ANTES de esta línea. */
+seedDemoData();
+seedPastors();
+

@@ -42,7 +42,11 @@ public class NativePrintPlugin extends Plugin {
                             (PrintManager) getActivity().getSystemService(Context.PRINT_SERVICE);
                     String jobName = name + " - AIC";
                     PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter(jobName);
-                    printManager.print(jobName, adapter, new PrintAttributes.Builder().build());
+                    PrintAttributes.Builder attrs = new PrintAttributes.Builder();
+                    if (Boolean.TRUE.equals(call.getBoolean("landscape", false))) {
+                        attrs.setMediaSize(PrintAttributes.MediaSize.ISO_A4.asLandscape());
+                    }
+                    printManager.print(jobName, adapter, attrs.build());
                     call.resolve();
                 } catch (Exception e) {
                     call.reject("No se pudo abrir la impresión: " + e.getMessage());
