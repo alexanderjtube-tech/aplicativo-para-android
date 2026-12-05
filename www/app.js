@@ -2362,6 +2362,173 @@ async function restoreSession(){
 }
 (function(){let raw=null;try{raw=JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch(e){}if(raw&&raw.perfil)$('#login').classList.add('hidden');setTimeout(restoreSession,100)})();
 
+/* ===================== Menú Cuentas (presbítero y administrador ITAIC) ===================== */
+const CU_ROLES={presbitero:['Presbítero','Presbyter'],tesorero:['Tesorero','Treasurer'],secretario:['Secretario','Secretary'],pastor:['Pastor','Pastor'],maestro:['Maestro ITAIC','ITAIC teacher'],itaic:['Administrador ITAIC','ITAIC administrator']};
+const cuRolName=r=>(CU_ROLES[r]||[r,r])[lang==='es'?0:1];
+const CU_TITLES=['Laic.','Exh.','Lic.','Rev.'];
+const cuNorm=v=>String(v==null?'':v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+let cuState={list:null,loading:false,error:'',q:'',rol:''};
+const cuAllowed=()=>!!session&&['presbitero','itaic'].includes(role)&&session.perfil.rol===role;
+async function sbFunction(body){
+  let tok=await sbToken();if(!tok)return {ok:false,error:L('Tu sesión venció. Ingresa de nuevo.','Your session expired. Sign in again.')};
+  try{
+    let r=await sbFetch('/functions/v1/gestionar-cuentas',{method:'POST',token:tok,body});
+    if(r.data&&typeof r.data==='object'&&'ok' in r.data)return r.data;
+    return {ok:false,error:L('No se pudo completar la acción','Could not complete the action')+' ('+r.status+').'};
+  }catch(e){return {ok:false,error:L('Sin conexión. Esta acción necesita internet.','No connection. This action needs internet.')}}
+}
+async function loadCuentas(){
+  cuState.loading=true;cuState.error='';
+  try{
+    let tok=await sbToken(),r=await sbFetch('/rest/v1/perfiles?select='+PERFIL_COLS+'&order=nombre.asc',{token:tok});
+    if(r.ok&&Array.isArray(r.data))cuState.list=r.data.filter(p=>role==='presbitero'||p.rol==='maestro');
+    else cuState.error=L('No se pudo cargar la lista','Could not load the list')+' ('+r.status+').';
+  }catch(e){cuState.error=L('Sin conexión. La gestión de cuentas necesita internet.','No connection. Account management needs internet.')}
+  cuState.loading=false;if(page==='cuentas')renderPage();
+}
+function cuTableHtml(){
+  let q=cuNorm(cuState.q),list=(cuState.list||[]).filter(p=>(!cuState.rol||p.rol===cuState.rol)&&(!q||cuNorm(p.nombre).includes(q)||p.cedula.includes(q)));
+  if(!list.length)return `<div class="empty">${L('No hay cuentas para mostrar.','No accounts to show.')}</div>`;
+  return `<div class="acc-tablewrap"><table class="data-table plain-table cu-table"><thead><tr><th>${L('Nombre','Name')}</th><th>${L('Cédula','ID number')}</th><th>${L('Rol','Role')}</th><th>${L('Estado','Status')}</th><th></th></tr></thead><tbody>${list.map(p=>{
+    let st=!p.activo?`<span class="status off">${L('Desactivada','Disabled')}</span>`:p.debe_cambiar_clave?`<span class="status pending">${L('Clave temporal','Temporary password')}</span>`:`<span class="status">${L('Activa','Active')}</span>`,self=session&&p.id===session.perfil.id;
+    return `<tr><td><strong>${reportEsc(displayName(p))}</strong>${p.rol==='pastor'&&p.iglesias&&p.iglesias.length?`<div class="cu-sub">${reportEsc(p.iglesias.join(', '))}</div>`:''}</td><td data-l="${L('Cédula','ID number')}">${reportEsc(p.cedula)}</td><td data-l="${L('Rol','Role')}">${reportEsc(cuRolName(p.rol))}</td><td>${st}</td><td class="cu-actions"><button class="secondary" data-cta="editar|${reportEsc(p.cedula)}">${L('Editar','Edit')}</button> <button class="secondary" data-cta="clave|${reportEsc(p.cedula)}">${L('Restablecer clave','Reset password')}</button>${self?'':` <button class="secondary" data-cta="estado|${reportEsc(p.cedula)}">${p.activo?L('Desactivar','Disable'):L('Activar','Enable')}</button>`}</td></tr>`}).join('')}</tbody></table></div>`;
+}
+function cuentasPage(){
+  if(!cuAllowed())return `${pageHead(L('Cuentas','Accounts'),'')}<section class="panel"><div class="empty">${L('Disponible al ingresar con tu cuenta.','Available when signed in with your account.')}</div></section>`;
+  if(!cuState.list&&!cuState.loading&&!cuState.error)loadCuentas();
+  let list=cuState.list||[],sub=role==='presbitero'?L('Crea y administra las cuentas de ingreso de pastores, tesorero, secretario y maestros.','Create and manage sign-in accounts for pastors, treasurer, secretary and teachers.'):L('Crea y administra las cuentas de los maestros de ITAIC.','Create and manage ITAIC teacher accounts.');
+  let rolOpts=role==='presbitero'?`<select id="cuRolFilter"><option value="">${L('Todos los roles','All roles')}</option>${Object.keys(CU_ROLES).map(r=>`<option value="${r}" ${cuState.rol===r?'selected':''}>${reportEsc(cuRolName(r))}</option>`).join('')}</select>`:'';
+  let body=cuState.error?`<div class="empty">${reportEsc(cuState.error)}<br><button class="secondary" data-cta="recargar" style="margin-top:10px">${L('Reintentar','Retry')}</button></div>`:!cuState.list?`<div class="empty">${L('Cargando cuentas…','Loading accounts…')}</div>`:cuTableHtml();
+  return `${pageHead(L('Cuentas','Accounts'),sub,`<button class="primary" data-cta="nueva">+ ${L('Nueva cuenta','New account')}</button>`)}${stats([['⚿',L('Cuentas','Accounts'),list.length,L('registradas','registered')],['✓',L('Activas','Active'),list.filter(p=>p.activo).length,L('pueden ingresar','can sign in')],['!',L('Clave temporal','Temporary password'),list.filter(p=>p.debe_cambiar_clave).length,L('aún no la cambian','not changed yet')]])}<section class="panel"><div class="cu-toolbar"><input id="cuSearch" type="search" placeholder="${L('Buscar por nombre o cédula','Search by name or ID number')}" value="${reportEsc(cuState.q)}">${rolOpts}</div><div id="cuTable">${body}</div></section>`;
+}
+/* ----- ventanas ----- */
+function cuModal(inner,okLabel,onSubmit,opts={}){
+  $('#modalRoot').innerHTML=`<div class="modal-backdrop"><form class="modal cu-modal" id="cuForm">${inner}<p id="cuMsg" class="login-msg" role="alert"></p><div class="modal-actions"><button type="button" class="secondary" id="cuCancel" ${opts.noCancel?'style="display:none"':''}>${L('Cancelar','Cancel')}</button>${okLabel?`<button class="primary" type="submit">${okLabel}</button>`:''}</div></form></div>`;
+  $('#cuCancel').onclick=()=>{$('#modalRoot').innerHTML=''};
+  $('#cuForm').onsubmit=async e=>{
+    e.preventDefault();let btn=$('#cuForm button[type=submit]'),msg=t=>{let m=$('#cuMsg');if(m)m.textContent=t};
+    if(btn)btn.disabled=true;msg('');
+    try{let err=await onSubmit(new FormData(e.target),msg);if(err){msg(err);if(btn)btn.disabled=false}}
+    catch(x){msg(String(x&&x.message||x));if(btn)btn.disabled=false}
+  };
+}
+function cuShowClave(titulo,cedula,clave){
+  cuModal(`<h2>${titulo}</h2><p>${L('Entrega estos datos a la persona. La clave se muestra una sola vez y deberá cambiarla en su primer ingreso.','Give these details to the person. The password is shown only once and must be changed on first sign-in.')}</p><div class="cu-code"><div><small>${L('Usuario (cédula)','User (ID number)')}</small><b>${reportEsc(cedula)}</b></div><div><small>${L('Clave temporal','Temporary password')}</small><b>${reportEsc(clave)}</b></div></div><button type="button" class="secondary" id="cuCopy" style="width:100%">${L('Copiar usuario y clave','Copy user and password')}</button>`,L('Listo','Done'),()=>{$('#modalRoot').innerHTML='';loadCuentas()},{noCancel:true});
+  $('#cuCopy').onclick=async()=>{
+    let txt=L('Usuario','User')+': '+cedula+'\n'+L('Clave temporal','Temporary password')+': '+clave;
+    try{await navigator.clipboard.writeText(txt);notify(L('Copiado','Copied'))}catch(e){notify(L('No se pudo copiar. Anótalos manualmente.','Could not copy. Write them down.'))}
+  };
+}
+function cuCandidates(){
+  let out=[],seen=new Set();
+  pastorsList.forEach(p=>{let c=cleanId(p.idNumber);if(!c||seen.has(c))return;seen.add(c);out.push({cedula:c,nombre:p.baseName||p.name,titulo:CU_TITLES.includes(p.title)?p.title:'',fuente:'pastor',iglesias:churches.filter(x=>x[2]===p.name).map(x=>x[0])})});
+  members.forEach(m=>{let c=cleanId(m.id);if(!c||seen.has(c))return;seen.add(c);out.push({cedula:c,nombre:m.rawName||m.name,titulo:CU_TITLES.includes(m.title)?m.title:'',fuente:'miembro',iglesias:m.church?[m.church]:[]})});
+  return out.sort((a,b)=>a.nombre.localeCompare(b.nombre));
+}
+function cuIglesiasField(cf){
+  return `<div class="field" id="cuIgl" ${cf.rol==='pastor'?'':'hidden'}><label>${L('Iglesias a cargo','Churches in charge')}</label><div class="cu-checks">${churches.map(c=>`<label class="cu-check"><input type="checkbox" name="iglesia" value="${reportEsc(c[0])}" ${cf.igl.includes(c[0])?'checked':''}> ${reportEsc(c[0])}</label>`).join('')}</div></div>`;
+}
+function cuRolField(cf,locked){
+  let opts=(role==='presbitero'?Object.keys(CU_ROLES):['maestro']);
+  return `<div class="field"><label>${L('Rol de la cuenta','Account role')}</label><select id="cuRol" ${locked?'disabled':''}>${role==='presbitero'&&!cf.rol?`<option value="">${L('Elige el rol…','Choose the role…')}</option>`:''}${opts.map(r=>`<option value="${r}" ${cf.rol===r?'selected':''}>${reportEsc(cuRolName(r))}</option>`).join('')}</select></div>`;
+}
+function cuBindRol(cf){
+  let sel=$('#cuRol');if(sel)sel.onchange=()=>{cf.rol=sel.value;let g=$('#cuIgl');if(g)g.hidden=cf.rol!=='pastor'};
+  $$('#cuForm input[name=iglesia]').forEach(i=>i.onchange=()=>{cf.igl=$$('#cuForm input[name=iglesia]').filter(x=>x.checked).map(x=>x.value)});
+}
+function cuNueva(){
+  let isP=role==='presbitero',cf={mode:'lista',sel:null,rol:isP?'':'maestro',igl:[]},cands=cuCandidates(),have=new Set((cuState.list||[]).map(p=>p.cedula));
+  cuModal(`<h2>${L('Nueva cuenta','New account')}</h2><div id="cuBody"></div>`,L('Crear cuenta','Create account'),async(fd)=>{
+    let nuevo=cf.mode==='nuevo';
+    if(!nuevo&&!cf.sel)return L('Elige una persona de la lista.','Pick a person from the list.');
+    let cedula=cleanId(nuevo?fd.get('cedula'):cf.sel.cedula),nombre=String(nuevo?fd.get('nombre')||'':cf.sel.nombre).trim(),titulo=nuevo?String(fd.get('titulo')||''):cf.sel.titulo;
+    if(!cedula||!nombre)return L('Escribe la cédula y el nombre.','Enter the ID number and name.');
+    if(!cf.rol)return L('Elige el rol de la cuenta.','Choose the account role.');
+    let igl=$$('#cuForm input[name=iglesia]').filter(x=>x.checked).map(x=>x.value);
+    if(cf.rol==='pastor'&&!igl.length)return L('Marca al menos una iglesia para el pastor.','Check at least one church for the pastor.');
+    let r=await sbFunction({accion:'crear',cedula,nombre,titulo:titulo||null,rol:cf.rol,iglesias:cf.rol==='pastor'?igl:[]});
+    if(!r.ok)return r.error;
+    cuShowClave(L('Cuenta creada','Account created'),r.cedula,r.clave_temporal);
+  });
+  const paint=()=>{
+    let lista=cf.mode==='lista',b=$('#cuBody'),seg=`<div class="cu-seg"><button type="button" data-m="lista" class="${lista?'on':''}">${L('Elegir de la lista','Pick from list')}</button><button type="button" data-m="nuevo" class="${lista?'':'on'}">${L('Crear desde cero','Create from scratch')}</button></div>`,inner='';
+    if(lista&&!cf.sel){
+      inner=`<div class="field"><label>${L('Buscar entre pastores y miembros','Search pastors and members')}</label><input id="cuQ" type="search" autocomplete="off" placeholder="${L('Nombre o cédula','Name or ID number')}"></div><div class="cu-res" id="cuRes"></div>`;
+    }else if(lista){
+      let s=cf.sel;
+      inner=`<div class="cu-picked"><div><b>${reportEsc((s.titulo?s.titulo+' ':'')+s.nombre)}</b><small>${reportEsc(s.cedula)} · ${s.fuente==='pastor'?L('Pastor','Pastor'):L('Miembro','Member')}</small></div><button type="button" class="secondary" id="cuChange">${L('Cambiar','Change')}</button></div>
+      <div class="modal-grid"><div class="field"><label>${L('Cédula','ID number')}</label><input class="cu-lock" value="${reportEsc(s.cedula)}" readonly></div><div class="field"><label>${L('Nombre','Name')}</label><input class="cu-lock" value="${reportEsc(s.nombre)}" readonly></div></div>${cuRolField(cf,!isP)}${cuIglesiasField(cf)}`;
+    }else{
+      inner=`<div class="modal-grid"><div class="field"><label>${L('Cédula','ID number')}</label><input name="cedula" required inputmode="text" autocomplete="off"></div><div class="field"><label>${L('Título','Title')}</label><select name="titulo"><option value="">—</option>${CU_TITLES.map(x=>`<option>${x}</option>`).join('')}</select></div></div><div class="field"><label>${L('Nombre completo','Full name')}</label><input name="nombre" required maxlength="120" autocomplete="off"></div>${cuRolField(cf,!isP)}${cuIglesiasField(cf)}`;
+    }
+    b.innerHTML=seg+inner;
+    b.querySelectorAll('.cu-seg button').forEach(x=>x.onclick=()=>{cf.mode=x.dataset.m;cf.sel=null;cf.igl=[];if(isP)cf.rol='';paint()});
+    let ced=b.querySelector('input[name=cedula]');if(ced)ced.oninput=()=>{let c=cleanId(ced.value);if(c!==ced.value)ced.value=c};
+    let ch=$('#cuChange');if(ch)ch.onclick=()=>{cf.sel=null;cf.igl=[];if(isP)cf.rol='';paint()};
+    let q=$('#cuQ');
+    if(q){
+      const draw=()=>{
+        let n=cuNorm(q.value),rows=cands.filter(c=>!n||cuNorm(c.nombre).includes(n)||c.cedula.includes(n)).slice(0,30);
+        $('#cuRes').innerHTML=rows.length?rows.map(c=>`<button type="button" class="cu-res-item" data-ced="${reportEsc(c.cedula)}" ${have.has(c.cedula)?'disabled':''}><b>${reportEsc((c.titulo?c.titulo+' ':'')+c.nombre)}</b><small>${reportEsc(c.cedula)} · ${c.fuente==='pastor'?L('Pastor','Pastor'):L('Miembro','Member')}${c.iglesias.length?' · '+reportEsc(c.iglesias.join(', ')):''}</small>${have.has(c.cedula)?`<em>${L('Ya tiene cuenta','Already has an account')}</em>`:''}</button>`).join(''):`<div class="empty" style="padding:14px">${L('Nadie coincide con la búsqueda.','No one matches the search.')}</div>`;
+      };
+      q.oninput=draw;draw();
+      $('#cuRes').onclick=e=>{let it=e.target.closest('.cu-res-item');if(!it||it.disabled)return;let c=cands.find(x=>x.cedula===it.dataset.ced);if(!c)return;cf.sel=c;cf.rol=!isP?'maestro':c.fuente==='pastor'?'pastor':'';cf.igl=c.iglesias.slice();paint()};
+    }
+    cuBindRol(cf);
+  };
+  paint();
+}
+function cuEditar(p){
+  let isP=role==='presbitero',self=p.id===session.perfil.id,cf={rol:p.rol,igl:(p.iglesias||[]).slice()};
+  cuModal(`<h2>${L('Editar cuenta','Edit account')}</h2><div class="modal-grid"><div class="field"><label>${L('Cédula','ID number')}</label><input name="cedula" value="${reportEsc(p.cedula)}" ${isP?'':'readonly class="cu-lock"'} required></div><div class="field"><label>${L('Título','Title')}</label><select name="titulo"><option value="">—</option>${CU_TITLES.map(x=>`<option ${p.titulo===x?'selected':''}>${x}</option>`).join('')}</select></div></div><div class="field"><label>${L('Nombre completo','Full name')}</label><input name="nombre" value="${reportEsc(p.nombre)}" required maxlength="120"></div>${cuRolField(cf,!isP||self)}${cuIglesiasField(cf)}${self&&isP?`<p class="muted">${L('Si cambias tu propia cédula, desde el próximo ingreso usa la nueva.','If you change your own ID number, use the new one from your next sign-in.')}</p>`:''}`,L('Guardar','Save'),async(fd)=>{
+    let cedula=cleanId(fd.get('cedula')),nombre=String(fd.get('nombre')||'').trim(),titulo=String(fd.get('titulo')||'');
+    if(!cedula||!nombre)return L('Escribe la cédula y el nombre.','Enter the ID number and name.');
+    let igl=$$('#cuForm input[name=iglesia]').filter(x=>x.checked).map(x=>x.value);
+    if(cf.rol==='pastor'&&!igl.length)return L('Marca al menos una iglesia para el pastor.','Check at least one church for the pastor.');
+    let body={accion:'editar',cedula:p.cedula,nombre,titulo:titulo||null};
+    if(isP&&cedula!==p.cedula)body.nueva_cedula=cedula;
+    if(isP&&!self&&cf.rol!==p.rol)body.rol=cf.rol;
+    if(cf.rol==='pastor')body.iglesias=igl;
+    let r=await sbFunction(body);if(!r.ok)return r.error;
+    $('#modalRoot').innerHTML='';notify(L('Cuenta actualizada','Account updated'));
+    if(self){try{let tok=await sbToken(),pr=await sbPerfil(tok,session.perfil.id);if(pr.ok&&pr.data){session.perfil=pr.data;saveSession();applyRealUser()}}catch(e){}}
+    loadCuentas();
+  });
+  cuBindRol(cf);
+}
+function cuConfirmar(titulo,texto,ok,accion,after){
+  cuModal(`<h2>${titulo}</h2><p>${texto}</p>`,ok,async()=>{let r=await accion();if(!r.ok)return r.error;$('#modalRoot').innerHTML='';after(r)});
+}
+document.addEventListener('click',e=>{
+  let b=e.target.closest('[data-cta]');if(!b||!cuAllowed())return;
+  let [act,ced]=b.dataset.cta.split('|'),p=(cuState.list||[]).find(x=>x.cedula===ced);
+  if(act==='nueva')cuNueva();
+  else if(act==='recargar'){cuState.error='';cuState.list=null;renderPage()}
+  else if(act==='editar'&&p)cuEditar(p);
+  else if(act==='clave'&&p)cuConfirmar(L('Restablecer clave','Reset password'),L('Se creará una clave temporal nueva para ','A new temporary password will be created for ')+'<b>'+reportEsc(displayName(p))+'</b>'+L('. Esa persona deberá cambiarla al ingresar.','. They must change it when signing in.'),L('Restablecer','Reset'),()=>sbFunction({accion:'restablecer',cedula:p.cedula}),r=>cuShowClave(L('Clave restablecida','Password reset'),r.cedula,r.clave_temporal));
+  else if(act==='estado'&&p){let on=!p.activo;cuConfirmar(on?L('Activar cuenta','Enable account'):L('Desactivar cuenta','Disable account'),on?L('Esta persona podrá volver a ingresar a la app: ','This person will be able to sign in again: ')+'<b>'+reportEsc(displayName(p))+'</b>.':L('Esta persona ya no podrá ingresar a la app: ','This person will no longer be able to sign in: ')+'<b>'+reportEsc(displayName(p))+'</b>.',on?L('Activar','Enable'):L('Desactivar','Disable'),()=>sbFunction({accion:'estado',cedula:p.cedula,activo:on}),()=>{notify(on?L('Cuenta activada','Account enabled'):L('Cuenta desactivada','Account disabled'));loadCuentas()})}
+});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='cuSearch'){cuState.q=e.target.value;let t=$('#cuTable');if(t&&cuState.list)t.innerHTML=cuTableHtml()}});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='cuRolFilter'){cuState.rol=e.target.value;let t=$('#cuTable');if(t&&cuState.list)t.innerHTML=cuTableHtml()}});
+/* Ítem "Cuentas" en el menú lateral y su página */
+let baseRenderNavE17=renderNav;
+renderNav=function(){
+  baseRenderNavE17.apply(this,arguments);
+  let nav=document.getElementById('navigation');if(!nav||!cuAllowed())return;
+  let b=document.createElement('button');b.className='nav-item'+(page==='cuentas'?' active':'');b.dataset.page='cuentas';
+  b.innerHTML=`<span class="nav-icon">⚿</span>${L('Cuentas','Accounts')}`;
+  b.onclick=()=>{page='cuentas';cuState.list=null;cuState.error='';$('#sidebar').classList.remove('open');renderNav();renderPage()};
+  nav.appendChild(b);
+};
+let baseRenderPageE17=renderPage;
+renderPage=function(){
+  if(page==='cuentas'){
+    if(!cuAllowed()){page='dashboard';return baseRenderPageE17.apply(this,arguments)}
+    $('#breadcrumb').textContent=L('Cuentas','Accounts');$('#content').innerHTML=cuentasPage();return;
+  }
+  return baseRenderPageE17.apply(this,arguments);
+};
+
 /*__BOOT__*/
 /* Los datos de ejemplo se cargan al final, cuando todo el código ya está definido. Los módulos nuevos se agregan ANTES de esta línea. */
 seedDemoData();
