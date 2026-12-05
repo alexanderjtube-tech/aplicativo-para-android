@@ -316,3 +316,18 @@ body:has(#login:not(.hidden))::before{display:none}
 .demo-area:not([open])>.role-pills{display:none}
 #pwScreen.login-screen{min-height:100vh}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .login-msg{color:#FF8A80}}
+
+/* ---------- Versículo del inicio: siempre pegado debajo de la tarjeta (visible también en pantallas bajas) ---------- */
+.login-screen{padding:80px 0 64px;align-content:center;row-gap:0}
+.login-screen .verse{position:static;margin:20px auto 0;width:calc(100% - 40px);max-width:440px;bottom:auto;z-index:1}
+@media(max-height:720px){
+  .login-screen{padding:84px 0 40px}
+  .login-card{padding:15px 22px}
+  .login-card h1{font-size:24px;margin:4px 0 2px}
+  .login-card form{margin-top:12px;gap:5px}
+  .login-card label{margin-top:3px}
+  .login-card input{padding:10px 13px}
+  .demo-area{margin-top:10px;padding-top:9px}
+  .login-msg{margin:2px 0;min-height:14px}
+  .login-screen .verse{margin-top:10px;font-size:10.5px}
+}
