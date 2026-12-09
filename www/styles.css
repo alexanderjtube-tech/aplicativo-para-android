@@ -392,3 +392,18 @@ body:has(#login:not(.hidden))::before{display:none}
 .um-item i{font-style:normal;color:var(--accent)}
 .um-sep{height:1px;background:var(--line);margin:6px 4px}
 .cu-roles{grid-template-columns:1fr 1fr;max-height:none}
+
+/* ---------- Aviso de privacidad ---------- */
+.login-foot .link-btn{border:0;background:transparent;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:0}
+.aviso-overlay{z-index:300}
+.aviso-modal{max-width:560px;width:calc(100% - 28px);max-height:88vh;display:flex;flex-direction:column}
+.aviso-modal h2{font-size:18px;margin:0 0 10px}
+.aviso-body{overflow:auto;flex:1;padding-right:4px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:12px}
+.aviso-body h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);margin:14px 0 4px}
+.aviso-body p{margin:0;font-size:13px;line-height:1.5;color:var(--text)}
+.aviso-ver{display:block;margin:14px 0 8px;color:var(--muted);font-size:10px}
+.aviso-check{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.4;margin:0 0 10px;cursor:pointer}
+.aviso-check input{width:auto!important;margin-top:3px;flex:none}
+.aviso-auth{margin-top:14px;padding:12px;border:1px dashed var(--gold);border-radius:12px;background:var(--surface-2)}
+.aviso-auth .field{margin:8px 0}
+.aviso-link{margin-top:4px;padding:6px 10px;font-size:11px}
