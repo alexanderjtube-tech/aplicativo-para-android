@@ -1060,7 +1060,7 @@ editMember=function(id){
 memberRows=function(){
   let circuit=role!=='pastor',can=role==='pastor',q=filter.toLowerCase();
   let data=scopeMembers().filter(m=>`${m.name} ${m.id}`.toLowerCase().includes(q)&&(!assocFilter||m.assoc===assocFilter)&&(!baptFilter||(baptFilter==='yes')===!!m.baptized));
-  return data.map(m=>`<tr><td><div class="person-cell"><span class="mini-avatar">${reportEsc(m.name.split(' ').map(x=>x[0]).slice(0,2).join(''))}</span><strong>${reportEsc(m.name)}</strong></div></td><td>${reportEsc(m.id)}</td><td>${m.age}</td><td>${m.sex}</td><td>${m.civil}</td>${circuit?`<td>${reportEsc(m.church)}</td>`:''}<td>${m.assoc?`<span class="assoc-badge">${m.assoc}</span>`:'<span class="muted">—</span>'}</td><td><span class="status ${m.baptized?'':'pending'}">${m.baptized?t('yes'):t('no')}</span></td><td><button class="inline-actions" data-it7="viewMember|${reportEsc(m.id)}" title="${L('Ver detalle','View details')}">ⓘ</button>${can?`<button class="inline-actions" data-it3="editMember|${reportEsc(m.id)}" title="${L('Editar','Edit')}">✎</button>`:''}</td></tr>`).join('')||`<tr><td colspan="${circuit?9:8}" class="empty">${t('empty')}</td></tr>`;
+  return data.map(m=>`<tr><td><div class="person-cell"><span class="mini-avatar">${reportEsc(m.name.split(' ').map(x=>x[0]).slice(0,2).join(''))}</span><strong>${reportEsc(m.name)}</strong></div></td><td>${reportEsc(m.id)}</td><td>${m.age}</td><td>${m.sex}</td><td>${m.civil}</td>${circuit?`<td>${reportEsc(m.church)}</td>`:''}<td>${m.assoc?`<span class="assoc-badge">${m.assoc}</span>`:'<span class="muted">—</span>'}</td><td><span class="status ${m.baptized?'':'pending'}">${m.baptized?t('yes'):t('no')}</span></td><td>${vsEstadoBadge(m)}</td><td><button class="inline-actions" data-it7="viewMember|${reportEsc(m.id)}" title="${L('Ver detalle','View details')}">ⓘ</button>${can?`<button class="inline-actions" data-it3="editMember|${reportEsc(m.id)}" title="${L('Editar','Edit')}">✎</button>`:''}</td></tr>`).join('')||`<tr><td colspan="${circuit?10:9}" class="empty">${t('empty')}</td></tr>`;
 };
 secretaryPage=function(){
   let af=assocFilter,circuit=role!=='pastor',scoped=scopeMembers(),inA=af?scoped.filter(m=>m.assoc===af):scoped;
@@ -1068,7 +1068,7 @@ secretaryPage=function(){
   let actions=`${role==='pastor'?`<button class="primary" data-modal="member">＋ ${t('addMember')}</button>`:''}<button class="secondary" data-it6="assocReport">${t('generate')} →</button>`;
   let cards='';/* las asociaciones están en el menú lateral */ let _unusedCards=af?'':`<section class="panel"><div class="panel-head"><div><h2>${L('Miembros por asociación','Members by association')}</h2><p>${reportEsc(place)}</p></div></div><div class="assoc-cards">${assocList().map(a=>`<button type="button" class="assoc-card" data-it6="goAssoc|${a[0]}"><b>${scoped.filter(m=>m.assoc===a[0]).length}</b><span>${a[0]}</span><small>${a[1]}</small></button>`).join('')}</div></section>`;
   let churchSel=circuit?`<select id="churchFilterSel" class="filter"><option value="">${t('allChurches')}</option>${churches.map(c=>`<option ${churchFilter===c[0]?'selected':''}>${reportEsc(c[0])}</option>`).join('')}</select>`:'';
-  return `${pageHead(t('secretary')+(af?' · '+af:''),af?`${assocLabel(af)} · ${reportEsc(place)}`:t('secretarySubtitle'),actions)}${secCards(scoped,af)}<section class="panel filter-panel">${smartHtml('sec')}</section><section class="table-card"><table class="data-table"><thead><tr><th>${L('Miembro','Member')}</th><th>${t('document')}</th><th>${t('age')}</th><th>${t('sex')}</th><th>${t('civil')}</th>${circuit?`<th>${L('Iglesia','Church')}</th>`:''}<th>${L('Asociación','Association')}</th><th>${t('baptism')}</th><th></th></tr></thead><tbody id="memberRows">${memberRows()}</tbody></table></section>`;
+  return `${pageHead(t('secretary')+(af?' · '+af:''),af?`${assocLabel(af)} · ${reportEsc(place)}`:t('secretarySubtitle'),actions)}${secCards(scoped,af)}<section class="panel filter-panel">${smartHtml('sec')}</section><section class="table-card"><table class="data-table"><thead><tr><th>${L('Miembro','Member')}</th><th>${t('document')}</th><th>${t('age')}</th><th>${t('sex')}</th><th>${t('civil')}</th>${circuit?`<th>${L('Iglesia','Church')}</th>`:''}<th>${L('Asociación','Association')}</th><th>${t('baptism')}</th><th>${L('Estado','Status')}</th><th></th></tr></thead><tbody id="memberRows">${memberRows()}</tbody></table></section>`;
 };
 
 /* ---------- Informe de miembros por asociación ---------- */
@@ -2700,3 +2700,91 @@ renderPage=function(){
 seedDemoData();
 seedPastors();
 
+
+/* ---------- Miembros: Vida espiritual (estado, historial de estados y fechas) ---------- */
+/* Campos del miembro (iguales a las columnas de Supabase): estado_membresia, fecha_ingreso, fecha_bautismo (en agua),
+   fecha_bautismo_espiritu, fecha_profesion_fe, fecha_dedicacion. Locales por ahora: estado_desde e historial_estados. */
+const VS_ESTADOS=[['activo','Activo','Active'],['pasivo','Pasivo','Passive'],['probante','Probante','Probationer'],['ausente','Ausente','Absent']];
+function vsHoy(){let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function vsFecha(iso){if(!iso)return L('fecha no registrada','date not recorded');let p=String(iso).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:String(iso)}
+function vsEstadoNombre(k){let e=VS_ESTADOS.find(x=>x[0]===k)||VS_ESTADOS[0];return L(e[1],e[2])}
+function vsEstadoClase(k){return k==='ausente'?'status off':(k==='activo'?'status':'status pending')}
+function vsEstadoBadge(m){let k=(m&&m.estado_membresia)||'activo';return `<span class="${vsEstadoClase(k)}">${vsEstadoNombre(k)}</span>`}
+function vsCampoFecha(name,label,val,hidden,id){return `<div class="field"${hidden?' hidden':''}${id?` id="${id}"`:''}><label>${label}</label><input type="date" name="${name}" max="${vsHoy()}" value="${reportEsc(val||'')}"></div>`}
+function vsCampos(m,esNuevo){
+  m=m||{};let est=m.estado_membresia||'activo';
+  return `<div class="vs-section"><div class="eyebrow-line">${L('VIDA ESPIRITUAL','SPIRITUAL LIFE')}</div><div class="modal-grid"><div class="field"><label>${L('Estado','Status')}</label><select name="vs_estado">${VS_ESTADOS.map(e=>`<option value="${e[0]}" ${e[0]===est?'selected':''}>${L(e[1],e[2])}</option>`).join('')}</select></div>${esNuevo?'':vsCampoFecha('vs_estado_fecha',L('Fecha del cambio de estado *','Status change date *'),vsHoy(),true,'vsEstadoFechaField')}${vsCampoFecha('vs_ingreso',L('Fecha de ingreso','Membership date'),m.fecha_ingreso)}${vsCampoFecha('vs_bautismo_agua',L('Bautismo en agua *','Water baptism *'),m.fecha_bautismo,true,'vsBautAguaField')}${vsCampoFecha('vs_bautismo_espiritu',L('Bautismo del Espíritu Santo','Baptism of the Holy Spirit'),m.fecha_bautismo_espiritu)}${vsCampoFecha('vs_profesion',L('Profesión de fe','Profession of faith'),m.fecha_profesion_fe)}${vsCampoFecha('vs_dedicacion',L('Dedicación','Dedication'),m.fecha_dedicacion)}</div></div>`;
+}
+function vsConectar(form){
+  let bap=form.querySelector('[name=baptized]'),agua=form.querySelector('#vsBautAguaField'),est=form.querySelector('[name=vs_estado]'),cf=form.querySelector('#vsEstadoFechaField'),orig=est?est.value:'';
+  let updBap=()=>{if(agua&&bap)agua.hidden=bap.value!=='true'},updEst=()=>{if(cf&&est)cf.hidden=est.value===orig};
+  if(bap)bap.addEventListener('change',updBap);if(est)est.addEventListener('change',updEst);updBap();updEst();
+}
+function vsValor(form,n){let e=form.querySelector('[name='+n+']');return e&&!e.closest('[hidden]')?String(e.value||''):''}
+function vsValidar(form){
+  let hoy=vsHoy(),bap=form.querySelector('[name=baptized]'),cf=form.querySelector('[name=vs_estado_fecha]');
+  if(bap&&bap.value==='true'&&!vsValor(form,'vs_bautismo_agua')){notify(L('Indica la fecha de bautismo en agua.','Enter the water baptism date.'));return false}
+  if(cf&&!cf.closest('[hidden]')&&!cf.value){notify(L('Indica la fecha del cambio de estado.','Enter the status change date.'));return false}
+  for(let n of ['vs_estado_fecha','vs_ingreso','vs_bautismo_agua','vs_bautismo_espiritu','vs_profesion','vs_dedicacion']){
+    if(vsValor(form,n)>hoy){notify(L('Las fechas no pueden ser futuras.','Dates cannot be in the future.'));return false}
+  }
+  return true;
+}
+function vsAplicar(m,form,esNuevo){
+  let g=n=>{let e=form.querySelector('[name='+n+']');return e?String(e.value||''):''},bap=form.querySelector('[name=baptized]');
+  m.fecha_ingreso=g('vs_ingreso');
+  m.fecha_bautismo=(bap&&bap.value==='true')?g('vs_bautismo_agua'):'';
+  m.fecha_bautismo_espiritu=g('vs_bautismo_espiritu');m.fecha_profesion_fe=g('vs_profesion');m.fecha_dedicacion=g('vs_dedicacion');
+  let nuevo=g('vs_estado')||'activo';
+  if(esNuevo){m.estado_membresia=nuevo;m.estado_desde=m.fecha_ingreso||vsHoy();m.historial_estados=[{estado:nuevo,fecha:m.estado_desde}];return}
+  let prev=m.estado_membresia||'activo';
+  if(!Array.isArray(m.historial_estados)||!m.historial_estados.length)m.historial_estados=[{estado:prev,fecha:m.estado_desde||''}];
+  if(nuevo!==prev){let f=g('vs_estado_fecha')||vsHoy();m.historial_estados.push({estado:nuevo,fecha:f});m.estado_membresia=nuevo;m.estado_desde=f}
+  else m.estado_membresia=prev;
+}
+function vsVista(m){
+  let row=(k,v)=>`<div class="info-row"><span>${k}</span><b>${reportEsc(v||'—')}</b></div>`,est=m.estado_membresia||'activo',hist=(Array.isArray(m.historial_estados)?m.historial_estados.slice():[]).reverse();
+  let desde=m.estado_desde?` · ${L('desde','since')} ${vsFecha(m.estado_desde)}`:'';
+  return `<div class="eyebrow-line" style="margin:14px 0 6px">${L('VIDA ESPIRITUAL','SPIRITUAL LIFE')}</div>${row(L('Estado','Status'),vsEstadoNombre(est)+desde)}${row(L('Fecha de ingreso','Membership date'),m.fecha_ingreso?vsFecha(m.fecha_ingreso):'')}${row(L('Bautismo en agua','Water baptism'),m.fecha_bautismo?vsFecha(m.fecha_bautismo):(m.baptized?L('fecha no registrada','date not recorded'):''))}${row(L('Bautismo del Espíritu Santo','Baptism of the Holy Spirit'),m.fecha_bautismo_espiritu?vsFecha(m.fecha_bautismo_espiritu):'')}${row(L('Profesión de fe','Profession of faith'),m.fecha_profesion_fe?vsFecha(m.fecha_profesion_fe):'')}${row(L('Dedicación','Dedication'),m.fecha_dedicacion?vsFecha(m.fecha_dedicacion):'')}${hist.length?`<div class="vs-hist-title">${L('Historial de estados','Status history')}</div><ul class="vs-hist">${hist.map(h=>`<li><span class="${vsEstadoClase(h.estado)}">${vsEstadoNombre(h.estado)}</span><small>${vsFecha(h.fecha)}</small></li>`).join('')}</ul>`:''}`;
+}
+let baseOpenModalVS=openModal;
+openModal=function(type){
+  baseOpenModalVS.apply(this,arguments);
+  if(type!=='member'||role!=='pastor')return;
+  let form=document.getElementById('modalForm'),grid=form&&form.querySelector('.modal-grid');if(!grid)return;
+  grid.insertAdjacentHTML('afterend',vsCampos(null,true));
+  vsConectar(form);
+  let prev=form.onsubmit;
+  form.onsubmit=function(e){
+    if(!vsValidar(form)){e.preventDefault();return false}
+    let n0=members.length,r=prev?prev.call(this,e):undefined;
+    if(members.length>n0){
+      let m=members[0];vsAplicar(m,form,true);
+      Object.keys(m).filter(k=>k.indexOf('vs_')===0).forEach(k=>delete m[k]);
+      if(page==='members'||page==='secretary')renderPage();
+    }
+    return r;
+  };
+};
+let baseEditMemberVS=editMember;
+editMember=function(id){
+  baseEditMemberVS.apply(this,arguments);
+  let m=members.find(x=>x.id===id),form=document.getElementById('modalForm'),grid=form&&form.querySelector('.modal-grid');
+  if(!m||!grid||role!=='pastor')return;
+  grid.insertAdjacentHTML('afterend',vsCampos(m,false));
+  vsConectar(form);
+  let prev=form.onsubmit;
+  form.onsubmit=function(e){
+    if(!vsValidar(form)){e.preventDefault();return false}
+    let nuevoId=String((form.querySelector('[name=id]')||{}).value||'').trim(),r=prev?prev.call(this,e):undefined;
+    let guardado=!document.getElementById('modalForm'),duplicado=members.some(x=>x!==m&&x.id===nuevoId);
+    if(guardado&&!duplicado){vsAplicar(m,form,false);renderPage()}
+    return r;
+  };
+};
+let baseViewMemberVS=viewMember;
+viewMember=function(id){
+  baseViewMemberVS.apply(this,arguments);
+  let m=members.find(x=>x.id===id),root=document.getElementById('modalRoot'),ancla=root&&root.querySelector('.eyebrow-line');
+  if(m&&ancla)ancla.insertAdjacentHTML('beforebegin',vsVista(m));
+};

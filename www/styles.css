@@ -78,7 +78,7 @@ body{overflow-x:hidden}
 
   /* Ventanas flotantes (incluida la de informes) */
   .modal-backdrop{padding:10px}
-  .modal{--mp:18px;padding:18px;max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow-y:auto}
+  .modal{padding:18px;max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow-y:auto}
   .modal-grid{grid-template-columns:minmax(0,1fr)}
   .modal-actions{flex-wrap:wrap}
   .report-modal{width:100%}
@@ -408,7 +408,14 @@ body:has(#login:not(.hidden))::before{display:none}
 .aviso-auth .field{margin:8px 0}
 .aviso-link{margin-top:4px;padding:6px 10px;font-size:11px}
 
-/* ---------- Ventanas largas: siempre se pueden recorrer y el botón de guardar queda a la vista ---------- */
-.modal{--mp:24px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
-.modal-actions{position:sticky;bottom:calc(var(--mp) * -1);z-index:3;background:var(--solid);padding:12px 0 var(--mp);margin:12px 0 calc(var(--mp) * -1);border-top:1px solid var(--line)}
-@media(max-width:700px){.modal{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px)}}
+/* Vida espiritual (ficha del miembro) */
+.vs-section{margin:6px 0 10px;padding-top:4px;border-top:1px solid var(--line)}
+.vs-section .eyebrow-line{margin:10px 0}
+.vs-hist-title{font-size:10px;letter-spacing:.1em;font-weight:700;color:var(--muted);margin:14px 0 6px}
+.vs-hist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.vs-hist li{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px}
+.vs-hist small{color:var(--muted);font-size:11px}
+
+/* Ventanas (modales): desplazables en PC y celular, con los botones siempre visibles */
+.modal{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
+.modal-actions{position:sticky;bottom:0;background:var(--solid);padding:12px 0 2px;margin-top:12px;border-top:1px solid var(--line);z-index:1}
