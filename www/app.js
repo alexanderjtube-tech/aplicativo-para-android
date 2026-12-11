@@ -1060,7 +1060,7 @@ editMember=function(id){
 memberRows=function(){
   let circuit=role!=='pastor',can=role==='pastor',q=filter.toLowerCase();
   let data=scopeMembers().filter(m=>`${m.name} ${m.id}`.toLowerCase().includes(q)&&(!assocFilter||m.assoc===assocFilter)&&(!baptFilter||(baptFilter==='yes')===!!m.baptized));
-  return data.map(m=>`<tr><td><div class="person-cell"><span class="mini-avatar">${reportEsc(m.name.split(' ').map(x=>x[0]).slice(0,2).join(''))}</span><strong>${reportEsc(m.name)}</strong></div></td><td>${reportEsc(m.id)}</td><td>${m.age}</td><td>${m.sex}</td><td>${m.civil}</td>${circuit?`<td>${reportEsc(m.church)}</td>`:''}<td>${m.assoc?`<span class="assoc-badge">${m.assoc}</span>`:'<span class="muted">—</span>'}</td><td><span class="status ${m.baptized?'':'pending'}">${m.baptized?t('yes'):t('no')}</span></td><td>${vsEstadoBadge(m)}</td><td><button class="inline-actions" data-it7="viewMember|${reportEsc(m.id)}" title="${L('Ver detalle','View details')}">ⓘ</button>${can?`<button class="inline-actions" data-it3="editMember|${reportEsc(m.id)}" title="${L('Editar','Edit')}">✎</button>`:''}</td></tr>`).join('')||`<tr><td colspan="${circuit?10:9}" class="empty">${t('empty')}</td></tr>`;
+  return data.map(m=>`<tr><td><div class="person-cell"><span class="mini-avatar">${reportEsc(m.name.split(' ').map(x=>x[0]).slice(0,2).join(''))}</span><strong>${reportEsc(m.name)}</strong></div></td><td>${reportEsc(m.id)}</td><td>${m.age}</td><td>${m.sex}</td><td>${m.civil}</td>${circuit?`<td>${reportEsc(m.church)}</td>`:''}<td>${m.assoc?`<span class="assoc-badge">${m.assoc}</span>`:'<span class="muted">—</span>'}</td><td><span class="status ${m.baptized?'':'pending'}">${m.baptized?t('yes'):t('no')}</span></td><td>${vsEstadoBadge(m)}</td><td><button class="inline-actions" data-it7="viewMember|${reportEsc(m.id)}" title="${L('Ver detalle','View details')}">ⓘ</button>${can?`<button class="inline-actions" data-it3="editMember|${reportEsc(m.id)}" title="${L('Editar','Edit')}">✎</button>`:''}${movPuedeTrasladar()?`<button class="inline-actions" data-it7="transferMember|${reportEsc(m.id)}" title="${L('Trasladar a otra iglesia','Transfer to another church')}">⇄</button>`:''}</td></tr>`).join('')||`<tr><td colspan="${circuit?10:9}" class="empty">${t('empty')}</td></tr>`;
 };
 secretaryPage=function(){
   let af=assocFilter,circuit=role!=='pastor',scoped=scopeMembers(),inA=af?scoped.filter(m=>m.assoc===af):scoped;
@@ -2788,3 +2788,62 @@ viewMember=function(id){
   let m=members.find(x=>x.id===id),root=document.getElementById('modalRoot'),ancla=root&&root.querySelector('.eyebrow-line');
   if(m&&ancla)ancla.insertAdjacentHTML('beforebegin',vsVista(m));
 };
+
+/* ---------- Miembros: traslado entre iglesias y libro de movimientos ---------- */
+/* Cada traslado crea dos registros enlazados (mismos nombres de campo que la tabla movimientos de Supabase):
+   baja_traslado_aic en la iglesia de origen e ingreso_traslado_aic en la iglesia destino. */
+const movimientos=[];
+PERSIST_VARS.push('movimientos');
+function movPuedeTrasladar(){return role==='pastor'||role==='presbitero'}
+function trasladoDialogo(id){
+  let m=members.find(x=>x.id===id);
+  if(!m||!movPuedeTrasladar()||(role==='pastor'&&m.church!==HOME_CHURCH))return;
+  let destinos=churches.filter(c=>c[0]!==m.church);
+  if(!destinos.length){notify(L('No hay otra iglesia a la cual trasladar.','There is no other church to transfer to.'));return}
+  $('#modalRoot').innerHTML=`<div class="modal-backdrop"><form class="modal" id="modalForm"><h2>${L('Trasladar miembro','Transfer member')}</h2><p>${reportEsc(m.name)} · ${reportEsc(m.church)}</p><div class="field"><label>${L('Iglesia destino *','Destination church *')}</label><select name="destino"><option value="">${L('Selecciona la iglesia','Select the church')}</option>${destinos.map(c=>`<option value="${reportEsc(c[0])}">${reportEsc(c[0])}</option>`).join('')}</select></div><div class="field"><label>${L('Fecha del traslado *','Transfer date *')}</label><input type="date" name="fecha" value="${vsHoy()}" max="${vsHoy()}"></div><div class="field"><label>${L('Nota (opcional)','Note (optional)')}</label><input name="nota" maxlength="200"></div><div class="modal-actions"><button type="button" class="secondary" id="cancelModal">${t('cancel')}</button><button class="primary">${L('Trasladar','Transfer')}</button></div></form></div>`;
+  $('#cancelModal').onclick=()=>$('#modalRoot').innerHTML='';
+  $('#modalForm').onsubmit=e=>{
+    e.preventDefault();
+    let f=e.target,destino=f.querySelector('[name=destino]').value,fecha=f.querySelector('[name=fecha]').value,nota=f.querySelector('[name=nota]').value.trim();
+    if(!destino){notify(L('Selecciona la iglesia destino.','Select the destination church.'));return}
+    if(!fecha){notify(L('Indica la fecha del traslado.','Enter the transfer date.'));return}
+    if(fecha>vsHoy()){notify(L('La fecha no puede ser futura.','The date cannot be in the future.'));return}
+    if(destino===m.church||!churches.some(c=>c[0]===destino))return;
+    let origen=m.church,tid='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    let base={miembro_id:m.id,miembro_nombre:m.name,iglesia_origen:origen,iglesia_destino:destino,fecha:fecha,edad_al_registrar:m.age,nota:nota,traslado_id:tid};
+    movimientos.unshift(Object.assign({id:tid+'b',tipo:'baja_traslado_aic',iglesia:origen},base),Object.assign({id:tid+'i',tipo:'ingreso_traslado_aic',iglesia:destino},base));
+    m.church=destino;
+    try{syncChurchCounts()}catch(err){}
+    $('#modalRoot').innerHTML='';
+    notify(L('Traslado registrado.','Transfer recorded.'));
+    renderPage();persistSoon();
+  };
+}
+window.addEventListener('click',e=>{
+  let el=e.target&&e.target.closest?e.target.closest('[data-it7]'):null;if(!el)return;
+  let a=el.dataset.it7.split('|');if(a[0]!=='transferMember')return;
+  e.preventDefault();e.stopImmediatePropagation();trasladoDialogo(a.slice(1).join('|'));
+},true);
+let baseViewMemberMov=viewMember;
+viewMember=function(id){
+  baseViewMemberMov.apply(this,arguments);
+  let m=members.find(x=>x.id===id),cerrar=document.getElementById('closeInfo');
+  if(m&&cerrar&&movPuedeTrasladar()&&!(role==='pastor'&&m.church!==HOME_CHURCH))
+    cerrar.insertAdjacentHTML('beforebegin',`<button type="button" class="secondary" data-it7="transferMember|${reportEsc(m.id)}">⇄ ${L('Trasladar','Transfer')}</button>`);
+};
+function movVisibles(){
+  if(role==='pastor')return movimientos.filter(r=>r.iglesia===HOME_CHURCH);
+  return movimientos.filter(r=>!r.traslado_id||String(r.tipo).indexOf('baja')===0);
+}
+function movTipoTexto(r){
+  if(r.traslado_id&&role!=='pastor')return L('Traslado entre iglesias','Transfer between churches');
+  if(r.tipo==='baja_traslado_aic')return L('Salida por traslado','Transfer out');
+  if(r.tipo==='ingreso_traslado_aic')return L('Entrada por traslado','Transfer in');
+  return String(r.tipo||'');
+}
+function movPanel(){
+  let filas=movVisibles().slice(0,100).map(r=>`<tr><td>${vsFecha(r.fecha)}</td><td><strong>${reportEsc(r.miembro_nombre)}</strong></td><td>${movTipoTexto(r)}</td><td>${reportEsc(r.iglesia_origen||'—')} → ${reportEsc(r.iglesia_destino||'—')}</td><td>${reportEsc(r.nota||'')}</td></tr>`).join('')||`<tr><td colspan="5" class="empty">${L('Aún no hay movimientos registrados.','No movements recorded yet.')}</td></tr>`;
+  return `<section class="table-card" style="margin-top:16px"><div class="table-tools"><b>${L('Movimientos de membresía','Membership movements')}</b></div><table class="data-table"><thead><tr><th>${t('date')}</th><th>${L('Miembro','Member')}</th><th>${L('Movimiento','Movement')}</th><th>${L('Iglesias','Churches')}</th><th>${L('Nota','Note')}</th></tr></thead><tbody>${filas}</tbody></table></section>`;
+}
+let baseSecretaryPageMov=secretaryPage;
+secretaryPage=function(){return baseSecretaryPageMov.apply(this,arguments)+movPanel()};
