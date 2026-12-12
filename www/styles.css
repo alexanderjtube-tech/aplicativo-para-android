@@ -435,3 +435,9 @@ body:has(#login:not(.hidden))::before{display:none}
   .sync-chip .sync-txt{display:none}
   .sync-chip[data-n]::after{content:attr(data-n);font-size:11px}
 }
+
+/* Cambios con error (estado de sincronización) */
+.sync-err{padding:10px 0;border-bottom:1px solid var(--line)}
+.sync-err b{font-size:13px;color:var(--ink)}
+.sync-err-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.sync-err-btns .secondary{padding:7px 12px;font-size:12px}

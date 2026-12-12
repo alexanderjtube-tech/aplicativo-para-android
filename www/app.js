@@ -2991,15 +2991,23 @@ async function syncContar(){
 }
 function syncAviso(){try{window.dispatchEvent(new CustomEvent('aic-sync'))}catch(e){};if(document.getElementById('syncModal'))syncPintar()}
 /* Anota un cambio: se aplica de inmediato en la copia local y queda en cola para la nube.
-   op: {tipo:'insert'|'update', tabla, id, datos} o {tipo:'rpc', fn, args} */
+   op: {tipo:'insert'|'update', tabla, id, datos} o {tipo:'rpc', fn, args}.
+   En un update solo se envían los campos que realmente cambiaron (así los cambios de dos personas en campos distintos se conservan). */
 async function syncEncolar(op){
   if(!session)throw new Error('Sin sesión');
   await syncAbrir(session.perfil.id);
-  let it=Object.assign({uid:syncUuid(),estado:'pendiente',intentos:0,mensaje:'',creado:new Date().toISOString()},op);
+  let it=Object.assign({uid:syncUuid(),estado:'pendiente',intentos:0,mensaje:'',creado:new Date().toISOString()},op),act=null;
+  if(it.tabla&&it.id)act=await syncGet('datos',it.tabla+'|'+it.id);
   if(it.tipo==='insert'){it.id=it.id||syncUuid();it.datos=Object.assign({},it.datos,{id:it.id})}
+  if(it.tipo==='update'&&act&&act.fila){
+    let cambios={};
+    Object.keys(it.datos||{}).forEach(k=>{if(JSON.stringify(it.datos[k])!==JSON.stringify(act.fila[k]))cambios[k]=it.datos[k]});
+    if(!Object.keys(cambios).length)return null;
+    it.datos=cambios;
+  }
   await syncOp('cola','readwrite',o=>o.add(it));
   if(it.tabla&&it.id&&(it.tipo==='insert'||it.tipo==='update')){
-    let k=it.tabla+'|'+it.id,act=await syncGet('datos',k);
+    let k=it.tabla+'|'+it.id;
     await syncPut('datos',{k,tabla:it.tabla,id:it.id,fila:Object.assign({},act&&act.fila,it.datos),local:true});
   }
   await syncContar();syncAviso();
@@ -3010,13 +3018,28 @@ function syncLlamar(it,tok){
   if(it.tipo==='update')return sbFetch('/rest/v1/'+it.tabla+'?id=eq.'+encodeURIComponent(it.id),{method:'PATCH',token:tok,body:it.datos,prefer:'return=representation'});
   return sbFetch('/rest/v1/rpc/'+it.fn,{method:'POST',token:tok,body:it.args||{}});
 }
-function syncMensaje(r){let d=r&&r.data;return (d&&(d.message||d.hint||d.details))||('Error '+(r?r.status:''))}
+function syncMensaje(r){
+  let d=(r&&r.data)||{},c=String(d.code||''),m=String(d.message||'');
+  if(c==='23505')return L('Ya existe un registro con esos datos (por ejemplo, la misma cédula).','A record with that data already exists (for example, the same ID number).');
+  if(c==='23514')return L('Algún dato no cumple las reglas (revisa las fechas y las opciones).','Some data does not meet the rules (check dates and options).');
+  if(c==='23502')return L('Falta un dato obligatorio.','A required field is missing.');
+  if(c==='23503')return L('Depende de un registro que no existe.','It depends on a record that does not exist.');
+  if(c==='42501'||/row-level security/i.test(m))return L('No tienes permiso para esta acción.','You do not have permission for this action.');
+  return m||d.hint||d.details||('Error '+(r?r.status:''));
+}
 async function syncRechazar(it,msg){it.estado='rechazado';it.mensaje=msg;await syncPut('cola',it)}
+/* Un insert repetido (la respuesta se perdió y se reenvió) se da por enviado solo si choca por el identificador, no por otro dato único como la cédula */
+function syncYaExiste(r){let d=(r&&r.data)||{};return r.status===409&&d.code==='23505'&&(/_pkey/.test(String(d.message||''))||/^Key \(id\)=/.test(String(d.details||'')))}
+function syncClave(it){
+  if(it.tabla&&it.id)return it.tabla+'|'+it.id;
+  if(it.args&&it.args.p_miembro)return 'miembros|'+it.args.p_miembro;
+  return '';
+}
 async function syncEnviar(){
   let todo=(await syncAll('cola')).sort((a,b)=>a.n-b.n);
   let rech=new Set(todo.filter(x=>x.estado==='rechazado'&&x.tipo==='insert').map(x=>x.tabla+'|'+x.id));
   for(let it of todo.filter(x=>x.estado==='pendiente')){
-    let clave=it.tabla?it.tabla+'|'+it.id:'';
+    let clave=syncClave(it);
     if(clave&&it.tipo!=='insert'&&rech.has(clave)){await syncRechazar(it,L('Depende de un paso que la base rechazó.','It depends on a step the database rejected.'));continue}
     let tok=await sbToken();if(!tok)return {ok:false,motivo:'sesion'};
     let r;
@@ -3029,20 +3052,31 @@ async function syncEnviar(){
     if(r.ok&&it.tipo==='update'&&Array.isArray(r.data)&&!r.data.length){
       await syncRechazar(it,L('La base no encontró el registro o no tienes permiso para cambiarlo.','The database did not find the record or you lack permission to change it.'));continue;
     }
-    if(r.ok||(it.tipo==='insert'&&r.status===409&&r.data&&r.data.code==='23505')){
+    if(r.ok||(it.tipo==='insert'&&syncYaExiste(r))){
       await syncDel('cola',it.n);
       let fila=r.ok&&Array.isArray(r.data)?r.data[0]:null;
       if(fila&&it.tabla)await syncPut('datos',{k:it.tabla+'|'+it.id,tabla:it.tabla,id:it.id,fila});
       continue;
     }
-    if(r.status>=500||r.status===429||r.status===408)return {ok:false,motivo:'servidor'};
+    if(r.status>=500||r.status===429||r.status===408){it.intentos=(it.intentos||0)+1;await syncPut('cola',it);return {ok:false,motivo:'servidor'}}
     await syncRechazar(it,syncMensaje(r));
     if(it.tipo==='insert')rech.add(clave);
   }
   return {ok:true};
 }
 async function syncDescargar(){
-  let pend=new Set((await syncAll('cola')).filter(x=>x.estado==='pendiente'&&x.tabla).map(x=>x.tabla+'|'+x.id));
+  let pend=new Set((await syncAll('cola')).filter(x=>x.estado==='pendiente').map(syncClave).filter(Boolean));
+  /* Filas de cambios descartados: se vuelve a traer la versión de la nube */
+  for(let mk of (await syncAll('meta')).filter(x=>x.k.indexOf('refrescar|')===0)){
+    let partes=mk.k.split('|'),t=partes[1],id=partes[2];
+    if(pend.has(t+'|'+id))continue;
+    let tok=await sbToken();if(!tok)return {ok:false,motivo:'sesion'};
+    let r=await sbFetch('/rest/v1/'+t+'?select=*&id=eq.'+encodeURIComponent(id),{token:tok});
+    if(!r.ok)return {ok:false,motivo:r.status===401?'sesion':'servidor',tabla:t};
+    let f=Array.isArray(r.data)?r.data[0]:null;
+    if(!f||f.eliminado_en)await syncDel('datos',t+'|'+id);else await syncPut('datos',{k:t+'|'+id,tabla:t,id:id,fila:f});
+    await syncDel('meta',mk.k);
+  }
   for(let t of SYNC_TABLAS){
     let meta=await syncGet('meta','ultima|'+t),desde=meta?meta.v:'';
     for(;;){
@@ -3088,7 +3122,10 @@ let baseEnterAppSync=enterApp;
 enterApp=function(){baseEnterAppSync.apply(this,arguments);setTimeout(()=>{syncAhora()},1500)};
 window.addEventListener('online',()=>{if(session)syncAhora()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session)syncAhora()});
-setInterval(()=>{if(session&&navigator.onLine!==false)syncAhora()},300000);
+setInterval(()=>{if(session&&!syncSinRed())syncAhora()},300000);
+let SYNC_REINTENTO_MS=60000;
+function syncReintentoCiclo(){setTimeout(()=>{if(session&&!syncSinRed()&&syncEstado.pendientes>0)syncAhora();syncReintentoCiclo()},SYNC_REINTENTO_MS)}
+syncReintentoCiclo();
 /* Diagnóstico (menú del usuario, solo presbítero) */
 function syncErrorTexto(e){
   if(!e)return L('Sin problemas','No problems');
@@ -3097,24 +3134,74 @@ function syncErrorTexto(e){
   if(e==='sesion')return L('La sesión necesita renovarse con conexión','The session must be renewed while online');
   return e;
 }
+const SYNC_RPC_TXT={trasladar_miembro:['Trasladar miembro','Transfer member'],dar_de_baja:['Dar de baja','Remove from membership'],restaurar_miembro:['Restaurar miembro','Restore member'],recibir_de_otra_mision:['Recibir miembro de otra misión','Receive member from another mission'],anular_baja_defuncion:['Anular baja por defunción','Cancel removal for death']};
+const SYNC_TABLA_TXT={miembros:['miembro','member'],iglesias:['iglesia','church'],pastores:['pastor','pastor'],movimientos:['movimiento','movement']};
+async function syncDescribir(it){
+  let nombre='';
+  try{
+    if(it.tabla&&it.id){let a=await syncGet('datos',it.tabla+'|'+it.id);nombre=(a&&a.fila&&a.fila.nombre)||(it.datos&&it.datos.nombre)||''}
+    if(!nombre&&it.args&&it.args.p_miembro){let a=await syncGet('datos','miembros|'+it.args.p_miembro);nombre=(a&&a.fila&&a.fila.nombre)||''}
+  }catch(e){}
+  let base;
+  if(it.tipo==='rpc'){let t=SYNC_RPC_TXT[it.fn];base=t?L(t[0],t[1]):String(it.fn||'')}
+  else{let tn=SYNC_TABLA_TXT[it.tabla]||[it.tabla,it.tabla];base=(it.tipo==='insert'?L('Crear ','Create '):L('Editar ','Edit '))+L(tn[0],tn[1])}
+  return base+(nombre?': '+nombre:'');
+}
+/* Reintentar: el paso vuelve a la cola (y los que dependían de él, si era una creación) */
+async function syncReintentar(n){
+  let it=await syncGet('cola',n);if(!it)return;
+  let todos=await syncAll('cola'),clave=syncClave(it);
+  let lista=[it];
+  if(it.tipo==='insert')lista=lista.concat(todos.filter(x=>x.n!==it.n&&x.estado==='rechazado'&&clave&&syncClave(x)===clave));
+  for(let x of lista){x.estado='pendiente';x.mensaje='';await syncPut('cola',x)}
+  await syncContar();syncAviso();
+  if(!syncSinRed())syncAhora();
+}
+async function syncReintentarTodos(){
+  for(let x of (await syncAll('cola')).filter(x=>x.estado==='rechazado')){x.estado='pendiente';x.mensaje='';await syncPut('cola',x)}
+  await syncContar();syncAviso();
+  if(!syncSinRed())syncAhora();
+}
+/* Descartar: se elimina el paso y el dato vuelve a como está en la nube */
+async function syncDescartar(n){
+  let it=await syncGet('cola',n);if(!it)return;
+  let todos=await syncAll('cola'),clave=syncClave(it);
+  await syncDel('cola',it.n);
+  if(it.tipo==='insert'){
+    for(let x of todos.filter(x=>x.n!==it.n&&clave&&syncClave(x)===clave))await syncDel('cola',x.n);
+    await syncDel('datos',it.tabla+'|'+it.id);
+  }else if(clave){
+    let p=clave.split('|');await syncPut('meta',{k:'refrescar|'+p[0]+'|'+p[1],v:new Date().toISOString()});
+  }
+  await syncContar();syncAviso();
+  if(!syncSinRed())syncAhora();
+}
 async function syncPintar(){
   let box=document.getElementById('syncModal');if(!box||!session)return;
   let cola=[],cuentas={};
   try{await syncAbrir(session.perfil.id);cola=await syncAll('cola');for(let t of SYNC_TABLAS)cuentas[t]=(await syncLeer(t)).length}catch(e){}
-  let rech=cola.filter(x=>x.estado==='rechazado'),pend=cola.filter(x=>x.estado==='pendiente'),cuando=syncEstado.ultima?new Date(syncEstado.ultima).toLocaleString('es-CO'):L('Aún no se ha sincronizado','Not synced yet');
+  let rech=cola.filter(x=>x.estado==='rechazado').sort((a,b)=>a.n-b.n),pend=cola.filter(x=>x.estado==='pendiente'),cuando=syncEstado.ultima?new Date(syncEstado.ultima).toLocaleString('es-CO'):L('Aún no se ha sincronizado','Not synced yet');
+  let descr={};for(let x of rech)descr[x.n]=await syncDescribir(x);
+  if(!document.getElementById('syncModal'))return;
   let admin=rolesOfSession().some(r=>r==='presbitero'||r==='respaldo');
   let fila=(k,v)=>`<div class="info-row"><span>${k}</span><b>${v}</b></div>`;
   box.innerHTML=`<h2>${admin?L('Diagnóstico de sincronización','Sync diagnostics'):L('Estado de sincronización','Sync status')}</h2>
-    ${fila(L('Conexión','Connection'),navigator.onLine===false?L('Sin conexión','Offline'):L('En línea','Online'))}
+    ${fila(L('Conexión','Connection'),syncSinRed()?L('Sin conexión','Offline'):L('En línea','Online'))}
     ${fila(L('Última sincronización','Last sync'),reportEsc(cuando))}
     ${fila(L('Cambios en cola','Queued changes'),pend.length)}
-    ${fila(L('Cambios rechazados','Rejected changes'),rech.length)}
+    ${fila(L('Cambios con error','Changes with errors'),rech.length)}
     ${fila(L('Estado','Status'),syncEstadoTexto())}
     ${admin?`<div class="eyebrow-line" style="margin:14px 0 6px">${L('COPIA EN ESTE CELULAR','COPY ON THIS PHONE')}</div>${SYNC_TABLAS.map(t=>fila(t[0].toUpperCase()+t.slice(1),cuentas[t]==null?0:cuentas[t])).join('')}`:''}
-    ${rech.length?`<div class="eyebrow-line" style="margin:14px 0 6px">${L('RECHAZADOS','REJECTED')}</div>`+rech.map(x=>`<p class="muted" style="font-size:12px">${reportEsc(x.tabla||x.fn||'')} · ${reportEsc(x.mensaje)}</p>`).join(''):''}
+    ${rech.length?`<div class="eyebrow-line" style="margin:14px 0 6px">${L('CAMBIOS CON ERROR','CHANGES WITH ERRORS')}</div>`+rech.map(x=>`<div class="sync-err"><b>${reportEsc(descr[x.n])}</b><p class="muted" style="font-size:12px;margin:2px 0 6px">${reportEsc(x.mensaje)}</p><div class="sync-err-btns"><button type="button" class="secondary" data-sr="${x.n}">${L('Reintentar','Retry')}</button><button type="button" class="secondary" data-sd="${x.n}">${L('Descartar','Discard')}</button></div></div>`).join('')+(rech.length>1?`<div class="sync-err-btns"><button type="button" class="secondary" id="syncRetryAll">${L('Reintentar todos','Retry all')}</button></div>`:''):''}
     <div class="modal-actions"><button type="button" class="secondary" id="syncCerrar">${L('Cerrar','Close')}</button><button type="button" class="primary" id="syncAhoraBtn" ${syncEstado.enCurso?'disabled':''}>${syncEstado.enCurso?L('Sincronizando…','Syncing…'):L('Sincronizar ahora','Sync now')}</button></div>`;
   box.querySelector('#syncCerrar').onclick=()=>{document.getElementById('modalRoot').innerHTML=''};
   box.querySelector('#syncAhoraBtn').onclick=()=>{syncAhora()};
+  box.querySelectorAll('[data-sr]').forEach(b=>b.onclick=()=>syncReintentar(parseInt(b.dataset.sr,10)));
+  box.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{
+    if(b.dataset.confirma){syncDescartar(parseInt(b.dataset.sd,10));return}
+    b.dataset.confirma='1';b.textContent=L('¿Seguro? Toca otra vez','Sure? Tap again');
+  });
+  let todos=box.querySelector('#syncRetryAll');if(todos)todos.onclick=()=>syncReintentarTodos();
 }
 function syncEstadoTexto(){return syncEstado.enCurso?L('Sincronizando…','Syncing…'):syncErrorTexto(syncEstado.error)}
 function syncDiagnostico(){
@@ -3131,7 +3218,7 @@ function syncChipCrear(){
 }
 function syncChipVista(){
   if(!session)return null;
-  let n=syncEstado.pendientes,r=syncEstado.rechazados,sinRed=navigator.onLine===false||syncEstado.error==='sin_conexion';
+  let n=syncEstado.pendientes,r=syncEstado.rechazados,sinRed=syncSinRed();
   if(syncEstado.enCurso)return {c:'busy',t:L('Sincronizando…','Syncing…'),n:''};
   if(r>0)return {c:'err',t:L(r+' con error',r+' with errors'),n:String(r)};
   if(sinRed)return {c:'off',t:n?L('Sin conexión · '+n+' pendiente'+(n>1?'s':''),'Offline · '+n+' pending'):L('Sin conexión','Offline'),n:n?String(n):''};
@@ -3155,7 +3242,7 @@ window.addEventListener('online',syncChipPintar);
 window.addEventListener('offline',syncChipPintar);
 let baseEnterAppChip=enterApp;
 enterApp=function(){baseEnterAppChip.apply(this,arguments);syncChipPintar()};
-$('#logout').addEventListener('click',()=>setTimeout(syncChipPintar,0));
+$('#logout').addEventListener('click',()=>{syncChipPintar();setTimeout(syncChipPintar,0)});
 /* Aviso al cerrar sesión con cambios sin enviar (la copia y los cambios se conservan en el celular) */
 let syncSalidaOk=false;
 function syncSalir(){syncSalidaOk=true;try{$('#logout').click()}finally{syncSalidaOk=false}}
@@ -3179,3 +3266,40 @@ window.addEventListener('click',e=>{
   if(!session||!syncEstado.pendientes)return;
   e.preventDefault();e.stopImmediatePropagation();syncAvisoSalida();
 },true);
+
+/* ===================== Sincronización (2b-2b): detección automática de la conexión ===================== */
+/* navigator.onLine no es confiable (puede decir "en línea" con Wi-Fi sin internet), por eso la app comprueba
+   cada pocos segundos si la nube responde. El indicador y el diagnóstico se actualizan solos y, al volver la
+   conexión, se sincroniza automáticamente. */
+const syncRed={ok:true,chequeado:''};
+let SYNC_SONDA_MS=10000,SYNC_SONDA_TIMEOUT=5000;
+function syncSinRed(){return syncRed.chequeado?syncRed.ok===false:navigator.onLine===false}
+function syncRedActualizar(ok){
+  let cambio=syncRed.ok!==ok||!syncRed.chequeado;
+  syncRed.ok=ok;syncRed.chequeado=new Date().toISOString();
+  if(cambio){syncAviso();if(ok&&session)setTimeout(()=>{syncAhora()},300)}
+}
+async function syncSonda(){
+  if(!session)return;
+  let ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),SYNC_SONDA_TIMEOUT),ok=false;
+  try{await fetch(SB_URL+'/auth/v1/health',{headers:{apikey:SB_KEY},cache:'no-store',signal:ctl.signal});ok=true}
+  catch(e){ok=false}
+  finally{clearTimeout(to)}
+  if(session)syncRedActualizar(ok);
+  return ok;
+}
+function syncSondaCiclo(){setTimeout(async()=>{if(session&&!document.hidden)await syncSonda();syncSondaCiclo()},SYNC_SONDA_MS)}
+syncSondaCiclo();
+window.addEventListener('offline',()=>{if(session){syncRedActualizar(false)}});
+window.addEventListener('online',()=>{syncSonda()});
+window.addEventListener('focus',()=>{syncSonda()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncSonda()});
+let baseEnterAppSonda=enterApp;
+enterApp=function(){baseEnterAppSonda.apply(this,arguments);syncSonda()};
+/* Lo que diga la propia sincronización también cuenta como comprobación de la conexión */
+let baseSyncAhoraRed=syncAhora;
+syncAhora=async function(){
+  let r=await baseSyncAhoraRed.apply(this,arguments);
+  if(session){if(syncEstado.error==='sin_conexion')syncRedActualizar(false);else if(!syncEstado.error)syncRedActualizar(true)}
+  return r;
+};
