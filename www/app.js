@@ -3102,15 +3102,15 @@ async function syncPintar(){
   let cola=[],cuentas={};
   try{await syncAbrir(session.perfil.id);cola=await syncAll('cola');for(let t of SYNC_TABLAS)cuentas[t]=(await syncLeer(t)).length}catch(e){}
   let rech=cola.filter(x=>x.estado==='rechazado'),pend=cola.filter(x=>x.estado==='pendiente'),cuando=syncEstado.ultima?new Date(syncEstado.ultima).toLocaleString('es-CO'):L('Aún no se ha sincronizado','Not synced yet');
+  let admin=rolesOfSession().some(r=>r==='presbitero'||r==='respaldo');
   let fila=(k,v)=>`<div class="info-row"><span>${k}</span><b>${v}</b></div>`;
-  box.innerHTML=`<h2>${L('Diagnóstico de sincronización','Sync diagnostics')}</h2>
+  box.innerHTML=`<h2>${admin?L('Diagnóstico de sincronización','Sync diagnostics'):L('Estado de sincronización','Sync status')}</h2>
     ${fila(L('Conexión','Connection'),navigator.onLine===false?L('Sin conexión','Offline'):L('En línea','Online'))}
     ${fila(L('Última sincronización','Last sync'),reportEsc(cuando))}
     ${fila(L('Cambios en cola','Queued changes'),pend.length)}
     ${fila(L('Cambios rechazados','Rejected changes'),rech.length)}
     ${fila(L('Estado','Status'),syncEstadoTexto())}
-    <div class="eyebrow-line" style="margin:14px 0 6px">${L('COPIA EN ESTE CELULAR','COPY ON THIS PHONE')}</div>
-    ${SYNC_TABLAS.map(t=>fila(t[0].toUpperCase()+t.slice(1),cuentas[t]==null?0:cuentas[t])).join('')}
+    ${admin?`<div class="eyebrow-line" style="margin:14px 0 6px">${L('COPIA EN ESTE CELULAR','COPY ON THIS PHONE')}</div>${SYNC_TABLAS.map(t=>fila(t[0].toUpperCase()+t.slice(1),cuentas[t]==null?0:cuentas[t])).join('')}`:''}
     ${rech.length?`<div class="eyebrow-line" style="margin:14px 0 6px">${L('RECHAZADOS','REJECTED')}</div>`+rech.map(x=>`<p class="muted" style="font-size:12px">${reportEsc(x.tabla||x.fn||'')} · ${reportEsc(x.mensaje)}</p>`).join(''):''}
     <div class="modal-actions"><button type="button" class="secondary" id="syncCerrar">${L('Cerrar','Close')}</button><button type="button" class="primary" id="syncAhoraBtn" ${syncEstado.enCurso?'disabled':''}>${syncEstado.enCurso?L('Sincronizando…','Syncing…'):L('Sincronizar ahora','Sync now')}</button></div>`;
   box.querySelector('#syncCerrar').onclick=()=>{document.getElementById('modalRoot').innerHTML=''};
@@ -3122,3 +3122,60 @@ function syncDiagnostico(){
   document.getElementById('modalRoot').innerHTML='<div class="modal-backdrop"><div class="modal" id="syncModal"></div></div>';
   syncPintar();
 }
+
+/* ===================== Sincronización (2b-2): indicador en pantalla y aviso al cerrar sesión ===================== */
+function syncChipCrear(){
+  let top=document.querySelector('.top-actions');if(!top||document.getElementById('syncChip'))return;
+  top.insertAdjacentHTML('afterbegin','<button type="button" class="sync-chip" id="syncChip" hidden><span class="sync-dot"></span><span class="sync-txt"></span></button>');
+  document.getElementById('syncChip').onclick=()=>syncDiagnostico();
+}
+function syncChipVista(){
+  if(!session)return null;
+  let n=syncEstado.pendientes,r=syncEstado.rechazados,sinRed=navigator.onLine===false||syncEstado.error==='sin_conexion';
+  if(syncEstado.enCurso)return {c:'busy',t:L('Sincronizando…','Syncing…'),n:''};
+  if(r>0)return {c:'err',t:L(r+' con error',r+' with errors'),n:String(r)};
+  if(sinRed)return {c:'off',t:n?L('Sin conexión · '+n+' pendiente'+(n>1?'s':''),'Offline · '+n+' pending'):L('Sin conexión','Offline'),n:n?String(n):''};
+  if(n>0)return {c:'pend',t:L(n+' pendiente'+(n>1?'s':''),n+' pending'),n:String(n)};
+  if(syncEstado.error==='servidor')return {c:'warn',t:L('Servidor sin respuesta','Server not responding'),n:''};
+  if(syncEstado.error==='sesion')return {c:'warn',t:L('Renueva tu sesión','Renew your session'),n:''};
+  if(!syncEstado.ultima)return {c:'warn',t:L('Sin sincronizar','Not synced'),n:''};
+  return {c:'ok',t:L('Al día','Up to date'),n:''};
+}
+function syncChipPintar(){
+  syncChipCrear();
+  let chip=document.getElementById('syncChip');if(!chip)return;
+  let v=syncChipVista();
+  if(!v){chip.hidden=true;return}
+  chip.hidden=false;chip.className='sync-chip '+v.c;chip.title=v.t;
+  chip.querySelector('.sync-txt').textContent=v.t;
+  if(v.n)chip.setAttribute('data-n',v.n);else chip.removeAttribute('data-n');
+}
+window.addEventListener('aic-sync',syncChipPintar);
+window.addEventListener('online',syncChipPintar);
+window.addEventListener('offline',syncChipPintar);
+let baseEnterAppChip=enterApp;
+enterApp=function(){baseEnterAppChip.apply(this,arguments);syncChipPintar()};
+$('#logout').addEventListener('click',()=>setTimeout(syncChipPintar,0));
+/* Aviso al cerrar sesión con cambios sin enviar (la copia y los cambios se conservan en el celular) */
+let syncSalidaOk=false;
+function syncSalir(){syncSalidaOk=true;try{$('#logout').click()}finally{syncSalidaOk=false}}
+function syncAvisoSalida(){
+  let raiz=document.getElementById('modalRoot');
+  const texto=()=>{let n=syncEstado.pendientes;return L('Tienes '+n+' cambio'+(n>1?'s':'')+' que aún no se ha'+(n>1?'n':'')+' enviado a la nube. Se conservan en este celular y se enviarán cuando vuelvas a ingresar con tu cuenta y tengas conexión.','You have '+n+' change'+(n>1?'s':'')+' not yet sent to the cloud. They are kept on this phone and will be sent when you sign in again with your account and have a connection.')};
+  raiz.innerHTML=`<div class="modal-backdrop"><div class="modal" id="syncSalida"><h2>${L('Cambios sin enviar','Unsent changes')}</h2><p id="syncSalidaTxt">${texto()}</p><div class="modal-actions"><button type="button" class="secondary" id="sCancelar">${L('Cancelar','Cancel')}</button><button type="button" class="secondary" id="sSync">${L('Sincronizar ahora','Sync now')}</button><button type="button" class="primary" id="sSalir">${L('Cerrar sesión','Sign out')}</button></div></div></div>`;
+  document.getElementById('sCancelar').onclick=()=>{raiz.innerHTML=''};
+  document.getElementById('sSalir').onclick=()=>{raiz.innerHTML='';syncSalir()};
+  document.getElementById('sSync').onclick=async()=>{
+    let b=document.getElementById('sSync');b.disabled=true;b.textContent=L('Sincronizando…','Syncing…');
+    await syncAhora();
+    if(!document.getElementById('syncSalida'))return;
+    if(!syncEstado.pendientes){raiz.innerHTML='';syncSalir();return}
+    document.getElementById('syncSalidaTxt').textContent=texto()+' '+syncErrorTexto(syncEstado.error);
+    b.disabled=false;b.textContent=L('Sincronizar ahora','Sync now');
+  };
+}
+window.addEventListener('click',e=>{
+  let el=e.target&&e.target.closest?e.target.closest('#logout'):null;if(!el||syncSalidaOk)return;
+  if(!session||!syncEstado.pendientes)return;
+  e.preventDefault();e.stopImmediatePropagation();syncAvisoSalida();
+},true);
