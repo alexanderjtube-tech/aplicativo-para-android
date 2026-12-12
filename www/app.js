@@ -3030,6 +3030,19 @@ function syncMensaje(r){
 async function syncRechazar(it,msg){it.estado='rechazado';it.mensaje=msg;await syncPut('cola',it)}
 /* Un insert repetido (la respuesta se perdió y se reenvió) se da por enviado solo si choca por el identificador, no por otro dato único como la cédula */
 function syncYaExiste(r){let d=(r&&r.data)||{};return r.status===409&&d.code==='23505'&&(/_pkey/.test(String(d.message||''))||/^Key \(id\)=/.test(String(d.details||'')))}
+/* Si la conexión se cortó justo mientras se enviaba una acción, no se sabe si la base alcanzó a aplicarla.
+   Al reintentar, si la base responde con un error, se comprueba si el efecto ya estaba aplicado para no mostrar un error falso. */
+async function syncRpcAplicado(it,tok){
+  let id=it.args&&it.args.p_miembro;if(!id)return false;
+  try{
+    let r=await sbFetch('/rest/v1/miembros?select=id,iglesia_id,fecha_baja&id=eq.'+encodeURIComponent(id),{token:tok});
+    let f=r.ok&&Array.isArray(r.data)?r.data[0]:null;if(!f)return false;
+    if(it.fn==='trasladar_miembro')return f.iglesia_id===it.args.p_destino;
+    if(it.fn==='dar_de_baja')return !!f.fecha_baja;
+    if(it.fn==='restaurar_miembro'||it.fn==='recibir_de_otra_mision'||it.fn==='anular_baja_defuncion')return !f.fecha_baja;
+  }catch(e){}
+  return false;
+}
 function syncClave(it){
   if(it.tabla&&it.id)return it.tabla+'|'+it.id;
   if(it.args&&it.args.p_miembro)return 'miembros|'+it.args.p_miembro;
@@ -3043,10 +3056,10 @@ async function syncEnviar(){
     if(clave&&it.tipo!=='insert'&&rech.has(clave)){await syncRechazar(it,L('Depende de un paso que la base rechazó.','It depends on a step the database rejected.'));continue}
     let tok=await sbToken();if(!tok)return {ok:false,motivo:'sesion'};
     let r;
-    try{r=await syncLlamar(it,tok)}catch(e){return {ok:false,motivo:'sin_conexion'}}
+    try{r=await syncLlamar(it,tok)}catch(e){it.incierto=true;await syncPut('cola',it);return {ok:false,motivo:'sin_conexion'}}
     if(r.status===401){
       session.expires_at=0;tok=await sbToken();if(!tok)return {ok:false,motivo:'sesion'};
-      try{r=await syncLlamar(it,tok)}catch(e){return {ok:false,motivo:'sin_conexion'}}
+      try{r=await syncLlamar(it,tok)}catch(e){it.incierto=true;await syncPut('cola',it);return {ok:false,motivo:'sin_conexion'}}
       if(r.status===401)return {ok:false,motivo:'sesion'};
     }
     if(r.ok&&it.tipo==='update'&&Array.isArray(r.data)&&!r.data.length){
@@ -3059,6 +3072,7 @@ async function syncEnviar(){
       continue;
     }
     if(r.status>=500||r.status===429||r.status===408){it.intentos=(it.intentos||0)+1;await syncPut('cola',it);return {ok:false,motivo:'servidor'}}
+    if(it.tipo==='rpc'&&it.incierto&&await syncRpcAplicado(it,tok)){await syncDel('cola',it.n);continue}
     await syncRechazar(it,syncMensaje(r));
     if(it.tipo==='insert')rech.add(clave);
   }
