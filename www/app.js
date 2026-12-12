@@ -1060,7 +1060,7 @@ editMember=function(id){
 memberRows=function(){
   let circuit=role!=='pastor',can=role==='pastor',q=filter.toLowerCase();
   let data=scopeMembers().filter(m=>`${m.name} ${m.id}`.toLowerCase().includes(q)&&(!assocFilter||m.assoc===assocFilter)&&(!baptFilter||(baptFilter==='yes')===!!m.baptized));
-  return data.map(m=>`<tr><td><div class="person-cell"><span class="mini-avatar">${reportEsc(m.name.split(' ').map(x=>x[0]).slice(0,2).join(''))}</span><strong>${reportEsc(m.name)}</strong></div></td><td>${reportEsc(m.id)}</td><td>${m.age}</td><td>${m.sex}</td><td>${m.civil}</td>${circuit?`<td>${reportEsc(m.church)}</td>`:''}<td>${m.assoc?`<span class="assoc-badge">${m.assoc}</span>`:'<span class="muted">—</span>'}</td><td><span class="status ${m.baptized?'':'pending'}">${m.baptized?t('yes'):t('no')}</span></td><td>${vsEstadoBadge(m)}</td><td><button class="inline-actions" data-it7="viewMember|${reportEsc(m.id)}" title="${L('Ver detalle','View details')}">ⓘ</button>${can?`<button class="inline-actions" data-it3="editMember|${reportEsc(m.id)}" title="${L('Editar','Edit')}">✎</button>`:''}${movPuedeTrasladar()?`<button class="inline-actions" data-it7="transferMember|${reportEsc(m.id)}" title="${L('Trasladar a otra iglesia','Transfer to another church')}">⇄</button>`:''}</td></tr>`).join('')||`<tr><td colspan="${circuit?10:9}" class="empty">${t('empty')}</td></tr>`;
+  return data.map(m=>`<tr><td><div class="person-cell"><span class="mini-avatar">${reportEsc(m.name.split(' ').map(x=>x[0]).slice(0,2).join(''))}</span><strong>${reportEsc(m.name)}</strong></div></td><td>${reportEsc(m.id)}</td><td>${m.age}</td><td>${m.sex}</td><td>${m.civil}</td>${circuit?`<td>${reportEsc(m.church)}</td>`:''}<td>${m.assoc?`<span class="assoc-badge">${m.assoc}</span>`:'<span class="muted">—</span>'}</td><td><span class="status ${m.baptized?'':'pending'}">${m.baptized?t('yes'):t('no')}</span></td><td>${vsEstadoBadge(m)}</td><td><button class="inline-actions" data-it7="viewMember|${reportEsc(m.id)}" title="${L('Ver detalle','View details')}">ⓘ</button>${can?`<button class="inline-actions" data-it3="editMember|${reportEsc(m.id)}" title="${L('Editar','Edit')}">✎</button>`:''}${movPuedeTrasladar()?`<button class="inline-actions" data-it7="transferMember|${reportEsc(m.id)}" title="${L('Trasladar a otra iglesia','Transfer to another church')}">⇄</button>`:''}${movPuedeTrasladar()?`<button class="inline-actions" data-it7="bajaMember|${reportEsc(m.id)}" title="${L('Dar de baja','Remove from membership')}">⊖</button>`:''}</td></tr>`).join('')||`<tr><td colspan="${circuit?10:9}" class="empty">${t('empty')}</td></tr>`;
 };
 secretaryPage=function(){
   let af=assocFilter,circuit=role!=='pastor',scoped=scopeMembers(),inA=af?scoped.filter(m=>m.assoc===af):scoped;
@@ -2396,12 +2396,14 @@ function openUserMenu(){
     if(b.dataset.umRole)switchRole(b.dataset.umRole);
     else if(b.dataset.um==='aviso'){closeUserMenu();showAviso({})}
     else if(b.dataset.um==='pass'){closeUserMenu();cuCambiarClave()}
+    else if(b.dataset.um==='sync'){closeUserMenu();syncDiagnostico()}
     else if(b.dataset.um==='logout'){closeUserMenu();$('#logout').click()}
   }}
   let p=session.perfil,rs=ROLE_ORDER.filter(r=>rolesOfSession().includes(r));
   m.innerHTML=`<div class="um-head"><b>${reportEsc(displayName(p))}</b><small>${reportEsc(p.cedula)}</small></div>
     ${rs.length>1?`<div class="um-label">${L('Cambiar de rol','Switch role')}</div>`+rs.map(r=>`<button type="button" class="um-item${r===activeKey?' on':''}" data-um-role="${r}"><span>${reportEsc(cuRolName(r))}</span>${r===activeKey?'<i>✓</i>':''}</button>`).join(''):`<div class="um-label">${L('Rol','Role')}</div><div class="um-single">${reportEsc(cuRolName(activeKey||role))}</div>`}
     <div class="um-sep"></div>
+    ${rolesOfSession().some(r=>r==='presbitero'||r==='respaldo')?`<button type="button" class="um-item" data-um="sync"><span>${L('Diagnóstico de sincronización','Sync diagnostics')}</span></button>`:''}
     <button type="button" class="um-item" data-um="aviso"><span>${L('Aviso de privacidad','Privacy notice')}</span></button>
     <button type="button" class="um-item" data-um="pass"><span>${L('Cambiar mi contraseña','Change my password')}</span></button>
     <button type="button" class="um-item" data-um="logout"><span>${L('Cerrar sesión','Sign out')}</span></button>`;
@@ -2839,11 +2841,284 @@ function movTipoTexto(r){
   if(r.traslado_id&&role!=='pastor')return L('Traslado entre iglesias','Transfer between churches');
   if(r.tipo==='baja_traslado_aic')return L('Salida por traslado','Transfer out');
   if(r.tipo==='ingreso_traslado_aic')return L('Entrada por traslado','Transfer in');
+  if(r.tipo==='baja_defuncion')return L('Baja por defunción','Removed: deceased');
+  if(r.tipo==='baja_apartado')return L('Baja: apartado','Removed: set apart');
+  if(r.tipo==='baja_traslado_otra_mision')return L('Baja: traslado a otra misión','Removed: transfer to another mission');
+  if(r.tipo==='ingreso_restaurado')return L('Ingreso por restauración','Restored to membership');
   return String(r.tipo||'');
 }
 function movPanel(){
-  let filas=movVisibles().slice(0,100).map(r=>`<tr><td>${vsFecha(r.fecha)}</td><td><strong>${reportEsc(r.miembro_nombre)}</strong></td><td>${movTipoTexto(r)}</td><td>${reportEsc(r.iglesia_origen||'—')} → ${reportEsc(r.iglesia_destino||'—')}</td><td>${reportEsc(r.nota||'')}</td></tr>`).join('')||`<tr><td colspan="5" class="empty">${L('Aún no hay movimientos registrados.','No movements recorded yet.')}</td></tr>`;
+  let filas=movVisibles().slice(0,100).map(r=>`<tr><td>${vsFecha(r.fecha)}</td><td><strong>${reportEsc(r.miembro_nombre)}</strong></td><td>${movTipoTexto(r)}</td><td>${reportEsc(r.iglesia_origen||'—')}${r.iglesia_destino?' → '+reportEsc(r.iglesia_destino):''}</td><td>${reportEsc(r.nota||'')}</td></tr>`).join('')||`<tr><td colspan="5" class="empty">${L('Aún no hay movimientos registrados.','No movements recorded yet.')}</td></tr>`;
   return `<section class="table-card" style="margin-top:16px"><div class="table-tools"><b>${L('Movimientos de membresía','Membership movements')}</b></div><table class="data-table"><thead><tr><th>${t('date')}</th><th>${L('Miembro','Member')}</th><th>${L('Movimiento','Movement')}</th><th>${L('Iglesias','Churches')}</th><th>${L('Nota','Note')}</th></tr></thead><tbody>${filas}</tbody></table></section>`;
 }
 let baseSecretaryPageMov=secretaryPage;
-secretaryPage=function(){return baseSecretaryPageMov.apply(this,arguments)+movPanel()};
+secretaryPage=function(){return baseSecretaryPageMov.apply(this,arguments)+perdidosPanel()+movPanel()};
+
+/* ---------- Miembros: bajas y lista de miembros perdidos ---------- */
+/* Un miembro dado de baja sale de `members` (listas, conteos e informes) y se guarda en `miembrosPerdidos`
+   con fecha_baja y motivo_baja (defuncion, apartado o traslado_otra_mision, igual que en Supabase). */
+const miembrosPerdidos=[];
+PERSIST_VARS.push('miembrosPerdidos');
+const BAJA_MOTIVOS=[['defuncion','Defunción','Deceased'],['apartado','Apartado','Set apart'],['traslado_otra_mision','Traslado a otra misión','Transfer to another mission']];
+function bajaMotivoNombre(k){let e=BAJA_MOTIVOS.find(x=>x[0]===k);return e?L(e[1],e[2]):String(k||'')}
+function bajaDialogo(id){
+  let m=members.find(x=>x.id===id);
+  if(!m||!movPuedeTrasladar()||(role==='pastor'&&m.church!==HOME_CHURCH))return;
+  $('#modalRoot').innerHTML=`<div class="modal-backdrop"><form class="modal" id="modalForm"><h2>${L('Dar de baja','Remove from membership')}</h2><p>${reportEsc(m.name)} · ${reportEsc(m.church)}</p><div class="field"><label>${L('Motivo *','Reason *')}</label><select name="motivo"><option value="">${L('Selecciona el motivo','Select the reason')}</option>${BAJA_MOTIVOS.map(e=>`<option value="${e[0]}">${L(e[1],e[2])}</option>`).join('')}</select></div><div class="field" id="bajaMisionField" hidden><label>${L('Misión o iglesia destino *','Destination mission or church *')}</label><input name="mision" maxlength="120"></div><div class="field"><label>${L('Fecha de la baja *','Removal date *')}</label><input type="date" name="fecha" value="${vsHoy()}" max="${vsHoy()}"></div><div class="field"><label>${L('Nota (opcional)','Note (optional)')}</label><input name="nota" maxlength="200"></div><p class="muted" style="font-size:12px">${L('El miembro saldrá de las listas y de los conteos de la iglesia. Su información queda guardada en Miembros perdidos.','The member will leave the church lists and counts. Their information is kept under Lost members.')}</p><div class="modal-actions"><button type="button" class="secondary" id="cancelModal">${t('cancel')}</button><button class="primary">${L('Dar de baja','Remove')}</button></div></form></div>`;
+  let f=$('#modalForm'),mot=f.querySelector('[name=motivo]'),campo=f.querySelector('#bajaMisionField');
+  mot.addEventListener('change',()=>{campo.hidden=mot.value!=='traslado_otra_mision'});
+  $('#cancelModal').onclick=()=>$('#modalRoot').innerHTML='';
+  f.onsubmit=e=>{
+    e.preventDefault();
+    let motivo=mot.value,fecha=f.querySelector('[name=fecha]').value,nota=f.querySelector('[name=nota]').value.trim(),mision=f.querySelector('[name=mision]').value.trim();
+    if(!motivo){notify(L('Selecciona el motivo de la baja.','Select the removal reason.'));return}
+    if(motivo==='traslado_otra_mision'&&!mision){notify(L('Indica la misión o iglesia destino.','Enter the destination mission or church.'));return}
+    if(!fecha){notify(L('Indica la fecha de la baja.','Enter the removal date.'));return}
+    if(fecha>vsHoy()){notify(L('La fecha no puede ser futura.','The date cannot be in the future.'));return}
+    if(m.fecha_ingreso&&fecha<m.fecha_ingreso){notify(L('La fecha de la baja no puede ser anterior a la fecha de ingreso.','The removal date cannot be before the membership date.'));return}
+    let idx=members.indexOf(m);if(idx<0)return;
+    members.splice(idx,1);
+    m.fecha_baja=fecha;m.motivo_baja=motivo;m.baja_nota=nota;m.mision_destino=motivo==='traslado_otra_mision'?mision:'';
+    miembrosPerdidos.unshift(m);
+    movimientos.unshift({id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),tipo:'baja_'+motivo,iglesia:m.church,iglesia_origen:m.church,iglesia_destino:m.mision_destino,miembro_id:m.id,miembro_nombre:m.name,fecha:fecha,edad_al_registrar:m.age,nota:nota});
+    try{syncChurchCounts()}catch(err){}
+    $('#modalRoot').innerHTML='';
+    notify(L('Baja registrada.','Removal recorded.'));
+    renderPage();persistSoon();
+  };
+}
+window.addEventListener('click',e=>{
+  let el=e.target&&e.target.closest?e.target.closest('[data-it7]'):null;if(!el)return;
+  let a=el.dataset.it7.split('|');if(a[0]!=='bajaMember')return;
+  e.preventDefault();e.stopImmediatePropagation();bajaDialogo(a.slice(1).join('|'));
+},true);
+let baseViewMemberBaja=viewMember;
+viewMember=function(id){
+  baseViewMemberBaja.apply(this,arguments);
+  let m=members.find(x=>x.id===id),cerrar=document.getElementById('closeInfo');
+  if(m&&cerrar&&movPuedeTrasladar()&&!(role==='pastor'&&m.church!==HOME_CHURCH))
+    cerrar.insertAdjacentHTML('beforebegin',`<button type="button" class="secondary" data-it7="bajaMember|${reportEsc(m.id)}">⊖ ${L('Dar de baja','Remove')}</button>`);
+};
+let perdidosFiltro='';
+function perdidosVisibles(){
+  return role==='pastor'?miembrosPerdidos.filter(m=>m.church===HOME_CHURCH):miembrosPerdidos.filter(m=>!churchFilter||m.church===churchFilter);
+}
+function perdidosPanel(){
+  let todos=perdidosVisibles(),lista=perdidosFiltro?todos.filter(m=>m.motivo_baja===perdidosFiltro):todos;
+  let opciones=`<option value="">${L('Todos los motivos','All reasons')} (${todos.length})</option>`+BAJA_MOTIVOS.map(e=>`<option value="${e[0]}" ${perdidosFiltro===e[0]?'selected':''}>${L(e[1],e[2])} (${todos.filter(m=>m.motivo_baja===e[0]).length})</option>`).join('');
+  let filas=lista.map(m=>`<tr><td><strong>${reportEsc(m.name)}</strong><div class="muted" style="font-size:12px">${reportEsc(m.id)}</div></td><td>${reportEsc(m.church)}</td><td>${bajaMotivoNombre(m.motivo_baja)}</td><td>${vsFecha(m.fecha_baja)}</td><td>${reportEsc([m.mision_destino,m.baja_nota].filter(Boolean).join(' · '))}</td><td>${restPuede(m)?`<button class="inline-actions" data-it7="restoreMember|${reportEsc(m.id)}">${m.motivo_baja==='defuncion'?L('Corregir error','Fix error'):L('Restaurar','Restore')}</button>`:''}</td></tr>`).join('')||`<tr><td colspan="6" class="empty">${L('No hay miembros perdidos para mostrar.','No lost members to show.')}</td></tr>`;
+  return `<section class="table-card" id="perdidosPanel" style="margin-top:16px"><div class="table-tools"><b>${L('Miembros perdidos','Lost members')}</b><select id="perdidosFiltro">${opciones}</select></div><table class="data-table"><thead><tr><th>${L('Miembro','Member')}</th><th>${L('Iglesia','Church')}</th><th>${L('Motivo','Reason')}</th><th>${L('Fecha de la baja','Removal date')}</th><th>${L('Detalle','Details')}</th><th></th></tr></thead><tbody>${filas}</tbody></table></section>`;
+}
+document.addEventListener('change',e=>{
+  if(!e.target||e.target.id!=='perdidosFiltro')return;
+  perdidosFiltro=e.target.value;
+  let panel=document.getElementById('perdidosPanel');if(panel)panel.outerHTML=perdidosPanel();
+});
+
+/* ---------- Miembros: restauración de miembros dados de baja ---------- */
+/* Vuelve a `members`, conserva sus datos e historial y registra movimientos.tipo='ingreso_restaurado' (tipo_ingreso='restaurado').
+   Las bajas por defunción solo se restauran como corrección de un error de registro (confirmación y nota obligatorias). */
+function restPuede(m){return movPuedeTrasladar()&&!(role==='pastor'&&m.church!==HOME_CHURCH)}
+function restaurarDialogo(id){
+  let m=miembrosPerdidos.find(x=>x.id===id);
+  if(!m||!restPuede(m))return;
+  let corr=m.motivo_baja==='defuncion';
+  $('#modalRoot').innerHTML=`<div class="modal-backdrop"><form class="modal" id="modalForm"><h2>${corr?L('Corregir baja por defunción','Fix removal for deceased'):L('Restaurar miembro','Restore member')}</h2><p>${reportEsc(m.name)} · ${bajaMotivoNombre(m.motivo_baja)} · ${vsFecha(m.fecha_baja)}</p>${corr?`<p class="muted" style="font-size:12px">${L('Una baja por defunción solo se restaura cuando se registró por error.','A removal for death is only restored when it was recorded by mistake.')}</p><label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" name="error" style="width:auto;margin-top:3px"><span>${L('Confirmo que esta baja por defunción se registró por error *','I confirm this removal for death was recorded by mistake *')}</span></label>`:''}<div class="field"><label>${L('Iglesia *','Church *')}</label><select name="iglesia">${churches.map(c=>`<option value="${reportEsc(c[0])}" ${c[0]===m.church?'selected':''}>${reportEsc(c[0])}</option>`).join('')}</select></div><div class="field"><label>${L('Estado al volver','Status on return')}</label><select name="estado">${VS_ESTADOS.map(e=>`<option value="${e[0]}" ${e[0]==='activo'?'selected':''}>${L(e[1],e[2])}</option>`).join('')}</select></div><div class="field"><label>${L('Fecha de la restauración *','Restoration date *')}</label><input type="date" name="fecha" value="${vsHoy()}" max="${vsHoy()}"></div><div class="field"><label>${corr?L('Explica el error *','Explain the mistake *'):L('Nota (opcional)','Note (optional)')}</label><input name="nota" maxlength="200"></div><div class="modal-actions"><button type="button" class="secondary" id="cancelModal">${t('cancel')}</button><button class="primary">${corr?L('Corregir y restaurar','Fix and restore'):L('Restaurar','Restore')}</button></div></form></div>`;
+  $('#cancelModal').onclick=()=>$('#modalRoot').innerHTML='';
+  let f=$('#modalForm');
+  f.onsubmit=e=>{
+    e.preventDefault();
+    let q=n=>f.querySelector('[name='+n+']'),iglesia=q('iglesia').value,estado=q('estado').value||'activo',fecha=q('fecha').value,nota=q('nota').value.trim();
+    if(corr&&!q('error').checked){notify(L('Confirma que la baja se registró por error.','Confirm that the removal was recorded by mistake.'));return}
+    if(corr&&!nota){notify(L('Explica brevemente el error.','Briefly explain the mistake.'));return}
+    if(!churches.some(c=>c[0]===iglesia)){notify(L('Selecciona la iglesia.','Select the church.'));return}
+    if(!fecha){notify(L('Indica la fecha de la restauración.','Enter the restoration date.'));return}
+    if(fecha>vsHoy()){notify(L('La fecha no puede ser futura.','The date cannot be in the future.'));return}
+    if(m.fecha_baja&&fecha<m.fecha_baja){notify(L('La fecha no puede ser anterior a la de la baja.','The date cannot be before the removal date.'));return}
+    let idx=miembrosPerdidos.indexOf(m);if(idx<0)return;
+    miembrosPerdidos.splice(idx,1);
+    let baja={fecha:m.fecha_baja,motivo:m.motivo_baja,nota:m.baja_nota||'',mision:m.mision_destino||'',iglesia:m.church};
+    m.historial_bajas=(Array.isArray(m.historial_bajas)?m.historial_bajas:[]).concat([baja]);
+    delete m.fecha_baja;delete m.motivo_baja;delete m.baja_nota;delete m.mision_destino;
+    if(!Array.isArray(m.historial_estados)||!m.historial_estados.length)m.historial_estados=[{estado:m.estado_membresia||'activo',fecha:m.estado_desde||''}];
+    m.historial_estados.push({estado:estado,fecha:fecha});m.estado_membresia=estado;m.estado_desde=fecha;
+    m.church=iglesia;m.tipo_ingreso='restaurado';
+    members.unshift(m);
+    movimientos.unshift({id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),tipo:'ingreso_restaurado',iglesia:iglesia,iglesia_origen:iglesia,iglesia_destino:'',miembro_id:m.id,miembro_nombre:m.name,fecha:fecha,edad_al_registrar:m.age,nota:(corr?L('Corrección: baja por defunción registrada por error. ','Correction: removal for death recorded by mistake. '):'')+nota});
+    try{syncChurchCounts()}catch(err){}
+    $('#modalRoot').innerHTML='';
+    notify(corr?L('Baja corregida y miembro restaurado.','Removal corrected and member restored.'):L('Miembro restaurado.','Member restored.'));
+    renderPage();persistSoon();
+  };
+}
+window.addEventListener('click',e=>{
+  let el=e.target&&e.target.closest?e.target.closest('[data-it7]'):null;if(!el)return;
+  let a=el.dataset.it7.split('|');if(a[0]!=='restoreMember')return;
+  e.preventDefault();e.stopImmediatePropagation();restaurarDialogo(a.slice(1).join('|'));
+},true);
+
+/* ===================== Sincronización (2b-1): copia local y cola de cambios ===================== */
+/* Cada cuenta tiene su propia copia en el celular (IndexedDB "aic-sync-<id>"). Cerrar sesión NO la borra:
+   los cambios pendientes de una persona solo se envían cuando ella vuelve a ingresar con su cuenta. */
+const SYNC_TABLAS=['iglesias','pastores','miembros','movimientos'];
+const SYNC_PAGINA=500;
+const syncEstado={enCurso:false,ultima:'',error:'',pendientes:0,rechazados:0};
+let syncDb=null,syncUser=null;
+function syncUuid(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{let r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)})}
+function syncAbrir(userId){
+  if(syncDb&&syncUser===userId)return Promise.resolve(syncDb);
+  if(syncDb){try{syncDb.close()}catch(e){}syncDb=null;syncUser=null}
+  return new Promise((res,rej)=>{
+    let rq=indexedDB.open('aic-sync-'+userId,1);
+    rq.onupgradeneeded=()=>{let d=rq.result,ds=d.createObjectStore('datos',{keyPath:'k'});ds.createIndex('tabla','tabla');d.createObjectStore('meta',{keyPath:'k'});d.createObjectStore('cola',{keyPath:'n',autoIncrement:true})};
+    rq.onsuccess=async()=>{syncDb=rq.result;syncUser=userId;try{let m=await syncGet('meta','ultima_sync');syncEstado.ultima=m?m.v:''}catch(e){}res(syncDb)};
+    rq.onerror=()=>rej(rq.error);
+  });
+}
+function syncOp(store,modo,fn){return new Promise((res,rej)=>{
+  if(!syncDb)return rej(new Error('Copia local cerrada'));
+  let tx=syncDb.transaction(store,modo),rq=fn(tx.objectStore(store));
+  tx.oncomplete=()=>res(rq?rq.result:undefined);tx.onerror=tx.onabort=()=>rej(tx.error||new Error('Error en la copia local'));
+})}
+const syncPut=(s,v)=>syncOp(s,'readwrite',o=>o.put(v));
+const syncGet=(s,k)=>syncOp(s,'readonly',o=>o.get(k));
+const syncDel=(s,k)=>syncOp(s,'readwrite',o=>o.delete(k));
+const syncAll=s=>syncOp(s,'readonly',o=>o.getAll());
+async function syncLeer(tabla){let a=await syncOp('datos','readonly',o=>o.index('tabla').getAll(tabla));return a.map(x=>x.fila)}
+async function syncContar(){
+  if(!syncDb){syncEstado.pendientes=0;syncEstado.rechazados=0;return}
+  let c=await syncAll('cola');syncEstado.pendientes=c.filter(x=>x.estado==='pendiente').length;syncEstado.rechazados=c.filter(x=>x.estado==='rechazado').length;
+}
+function syncAviso(){try{window.dispatchEvent(new CustomEvent('aic-sync'))}catch(e){};if(document.getElementById('syncModal'))syncPintar()}
+/* Anota un cambio: se aplica de inmediato en la copia local y queda en cola para la nube.
+   op: {tipo:'insert'|'update', tabla, id, datos} o {tipo:'rpc', fn, args} */
+async function syncEncolar(op){
+  if(!session)throw new Error('Sin sesión');
+  await syncAbrir(session.perfil.id);
+  let it=Object.assign({uid:syncUuid(),estado:'pendiente',intentos:0,mensaje:'',creado:new Date().toISOString()},op);
+  if(it.tipo==='insert'){it.id=it.id||syncUuid();it.datos=Object.assign({},it.datos,{id:it.id})}
+  await syncOp('cola','readwrite',o=>o.add(it));
+  if(it.tabla&&it.id&&(it.tipo==='insert'||it.tipo==='update')){
+    let k=it.tabla+'|'+it.id,act=await syncGet('datos',k);
+    await syncPut('datos',{k,tabla:it.tabla,id:it.id,fila:Object.assign({},act&&act.fila,it.datos),local:true});
+  }
+  await syncContar();syncAviso();
+  return it;
+}
+function syncLlamar(it,tok){
+  if(it.tipo==='insert')return sbFetch('/rest/v1/'+it.tabla,{method:'POST',token:tok,body:it.datos,prefer:'return=representation'});
+  if(it.tipo==='update')return sbFetch('/rest/v1/'+it.tabla+'?id=eq.'+encodeURIComponent(it.id),{method:'PATCH',token:tok,body:it.datos,prefer:'return=representation'});
+  return sbFetch('/rest/v1/rpc/'+it.fn,{method:'POST',token:tok,body:it.args||{}});
+}
+function syncMensaje(r){let d=r&&r.data;return (d&&(d.message||d.hint||d.details))||('Error '+(r?r.status:''))}
+async function syncRechazar(it,msg){it.estado='rechazado';it.mensaje=msg;await syncPut('cola',it)}
+async function syncEnviar(){
+  let todo=(await syncAll('cola')).sort((a,b)=>a.n-b.n);
+  let rech=new Set(todo.filter(x=>x.estado==='rechazado'&&x.tipo==='insert').map(x=>x.tabla+'|'+x.id));
+  for(let it of todo.filter(x=>x.estado==='pendiente')){
+    let clave=it.tabla?it.tabla+'|'+it.id:'';
+    if(clave&&it.tipo!=='insert'&&rech.has(clave)){await syncRechazar(it,L('Depende de un paso que la base rechazó.','It depends on a step the database rejected.'));continue}
+    let tok=await sbToken();if(!tok)return {ok:false,motivo:'sesion'};
+    let r;
+    try{r=await syncLlamar(it,tok)}catch(e){return {ok:false,motivo:'sin_conexion'}}
+    if(r.status===401){
+      session.expires_at=0;tok=await sbToken();if(!tok)return {ok:false,motivo:'sesion'};
+      try{r=await syncLlamar(it,tok)}catch(e){return {ok:false,motivo:'sin_conexion'}}
+      if(r.status===401)return {ok:false,motivo:'sesion'};
+    }
+    if(r.ok&&it.tipo==='update'&&Array.isArray(r.data)&&!r.data.length){
+      await syncRechazar(it,L('La base no encontró el registro o no tienes permiso para cambiarlo.','The database did not find the record or you lack permission to change it.'));continue;
+    }
+    if(r.ok||(it.tipo==='insert'&&r.status===409&&r.data&&r.data.code==='23505')){
+      await syncDel('cola',it.n);
+      let fila=r.ok&&Array.isArray(r.data)?r.data[0]:null;
+      if(fila&&it.tabla)await syncPut('datos',{k:it.tabla+'|'+it.id,tabla:it.tabla,id:it.id,fila});
+      continue;
+    }
+    if(r.status>=500||r.status===429||r.status===408)return {ok:false,motivo:'servidor'};
+    await syncRechazar(it,syncMensaje(r));
+    if(it.tipo==='insert')rech.add(clave);
+  }
+  return {ok:true};
+}
+async function syncDescargar(){
+  let pend=new Set((await syncAll('cola')).filter(x=>x.estado==='pendiente'&&x.tabla).map(x=>x.tabla+'|'+x.id));
+  for(let t of SYNC_TABLAS){
+    let meta=await syncGet('meta','ultima|'+t),desde=meta?meta.v:'';
+    for(;;){
+      let tok=await sbToken();if(!tok)return {ok:false,motivo:'sesion'};
+      let r=await sbFetch('/rest/v1/'+t+'?select=*&order=actualizado_en.asc,id.asc&limit='+SYNC_PAGINA+(desde?'&actualizado_en=gte.'+encodeURIComponent(desde):''),{token:tok});
+      if(!r.ok)return {ok:false,motivo:r.status===401?'sesion':'servidor',tabla:t};
+      let filas=Array.isArray(r.data)?r.data:[];
+      for(let f of filas){
+        let k=t+'|'+f.id;if(pend.has(k))continue;
+        if(f.eliminado_en)await syncDel('datos',k);else await syncPut('datos',{k,tabla:t,id:f.id,fila:f});
+      }
+      if(!filas.length)break;
+      let ult=filas[filas.length-1].actualizado_en,sinAvance=ult===desde;
+      desde=ult;
+      if(filas.length<SYNC_PAGINA||sinAvance)break;
+    }
+    if(desde)await syncPut('meta',{k:'ultima|'+t,v:desde});
+  }
+  return {ok:true};
+}
+async function syncAhora(){
+  if(!session||syncEstado.enCurso)return syncEstado;
+  syncEstado.enCurso=true;syncAviso();
+  try{
+    await syncAbrir(session.perfil.id);
+    let e=await syncEnviar();
+    if(e.ok){
+      let d=await syncDescargar();
+      if(d.ok){syncEstado.ultima=new Date().toISOString();syncEstado.error='';await syncPut('meta',{k:'ultima_sync',v:syncEstado.ultima})}
+      else syncEstado.error=d.motivo;
+    }else syncEstado.error=e.motivo;
+  }catch(err){
+    syncEstado.error=(err&&(err.name==='TypeError'||err.name==='AbortError'))?'sin_conexion':'interno: '+((err&&err.message)||err);
+  }finally{
+    syncEstado.enCurso=false;
+    try{await syncContar()}catch(e){}
+    syncAviso();
+  }
+  return syncEstado;
+}
+/* Se sincroniza al ingresar, al volver la señal, al volver a la app y cada 5 minutos */
+let baseEnterAppSync=enterApp;
+enterApp=function(){baseEnterAppSync.apply(this,arguments);setTimeout(()=>{syncAhora()},1500)};
+window.addEventListener('online',()=>{if(session)syncAhora()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session)syncAhora()});
+setInterval(()=>{if(session&&navigator.onLine!==false)syncAhora()},300000);
+/* Diagnóstico (menú del usuario, solo presbítero) */
+function syncErrorTexto(e){
+  if(!e)return L('Sin problemas','No problems');
+  if(e==='sin_conexion')return L('Sin conexión: los cambios se enviarán al volver la señal','Offline: changes will be sent when the signal returns');
+  if(e==='servidor')return L('El servidor no respondió bien; se reintentará','The server did not respond properly; it will retry');
+  if(e==='sesion')return L('La sesión necesita renovarse con conexión','The session must be renewed while online');
+  return e;
+}
+async function syncPintar(){
+  let box=document.getElementById('syncModal');if(!box||!session)return;
+  let cola=[],cuentas={};
+  try{await syncAbrir(session.perfil.id);cola=await syncAll('cola');for(let t of SYNC_TABLAS)cuentas[t]=(await syncLeer(t)).length}catch(e){}
+  let rech=cola.filter(x=>x.estado==='rechazado'),pend=cola.filter(x=>x.estado==='pendiente'),cuando=syncEstado.ultima?new Date(syncEstado.ultima).toLocaleString('es-CO'):L('Aún no se ha sincronizado','Not synced yet');
+  let fila=(k,v)=>`<div class="info-row"><span>${k}</span><b>${v}</b></div>`;
+  box.innerHTML=`<h2>${L('Diagnóstico de sincronización','Sync diagnostics')}</h2>
+    ${fila(L('Conexión','Connection'),navigator.onLine===false?L('Sin conexión','Offline'):L('En línea','Online'))}
+    ${fila(L('Última sincronización','Last sync'),reportEsc(cuando))}
+    ${fila(L('Cambios en cola','Queued changes'),pend.length)}
+    ${fila(L('Cambios rechazados','Rejected changes'),rech.length)}
+    ${fila(L('Estado','Status'),syncEstadoTexto())}
+    <div class="eyebrow-line" style="margin:14px 0 6px">${L('COPIA EN ESTE CELULAR','COPY ON THIS PHONE')}</div>
+    ${SYNC_TABLAS.map(t=>fila(t[0].toUpperCase()+t.slice(1),cuentas[t]==null?0:cuentas[t])).join('')}
+    ${rech.length?`<div class="eyebrow-line" style="margin:14px 0 6px">${L('RECHAZADOS','REJECTED')}</div>`+rech.map(x=>`<p class="muted" style="font-size:12px">${reportEsc(x.tabla||x.fn||'')} · ${reportEsc(x.mensaje)}</p>`).join(''):''}
+    <div class="modal-actions"><button type="button" class="secondary" id="syncCerrar">${L('Cerrar','Close')}</button><button type="button" class="primary" id="syncAhoraBtn" ${syncEstado.enCurso?'disabled':''}>${syncEstado.enCurso?L('Sincronizando…','Syncing…'):L('Sincronizar ahora','Sync now')}</button></div>`;
+  box.querySelector('#syncCerrar').onclick=()=>{document.getElementById('modalRoot').innerHTML=''};
+  box.querySelector('#syncAhoraBtn').onclick=()=>{syncAhora()};
+}
+function syncEstadoTexto(){return syncEstado.enCurso?L('Sincronizando…','Syncing…'):syncErrorTexto(syncEstado.error)}
+function syncDiagnostico(){
+  if(!session)return;
+  document.getElementById('modalRoot').innerHTML='<div class="modal-backdrop"><div class="modal" id="syncModal"></div></div>';
+  syncPintar();
+}
