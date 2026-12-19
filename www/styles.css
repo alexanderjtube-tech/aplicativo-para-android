@@ -441,3 +441,7 @@ body:has(#login:not(.hidden))::before{display:none}
 .sync-err b{font-size:13px;color:var(--ink)}
 .sync-err-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .sync-err-btns .secondary{padding:7px 12px;font-size:12px}
+
+/* Selector de iglesia (pastor con varias iglesias) */
+.church-top{height:34px;max-width:190px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--solid);color:var(--text);font:700 12px Manrope,sans-serif;flex-shrink:1;min-width:0;text-overflow:ellipsis}
+@media(max-width:700px){.church-top{max-width:118px;padding:0 6px;font-size:11px}}

@@ -139,7 +139,7 @@ function sumLedgers(ledgers){return ledgers.reduce((a,l)=>{let x=ledgerTotals(l)
 const categoryLabel=c=>({Diezmos:'tithes',Ofrendas:'offerings',Primicias:'firstFruits',Actividades:'activities',Otros:'otherIncome','Diezmo de diezmos':'titheOfTithes','Diezmo de ofrendas':'titheOfOfferings','Servicios públicos':'utilities','Pago pastor':'pastorPay',Remodelación:'renovation','Implementos de limpieza':'cleaningSupplies',Muebles:'furniture','Compra de equipos':'equipmentPurchase','Mantenimiento de equipos':'equipmentMaintenance'}[c]?t(({Diezmos:'tithes',Ofrendas:'offerings',Primicias:'firstFruits',Actividades:'activities',Otros:'otherIncome','Diezmo de diezmos':'titheOfTithes','Diezmo de ofrendas':'titheOfOfferings','Servicios públicos':'utilities','Pago pastor':'pastorPay',Remodelación:'renovation','Implementos de limpieza':'cleaningSupplies',Muebles:'furniture','Compra de equipos':'equipmentPurchase','Mantenimiento de equipos':'equipmentMaintenance'})[c]):c);
 Object.assign(I.es,{tithes:'Diezmos',offerings:'Ofrendas',firstFruits:'Primicias',activities:'Actividades',otherIncome:'Otros',titheOfTithes:'Diezmo de diezmos',titheOfOfferings:'Diezmo de ofrendas',utilities:'Servicios públicos',pastorPay:'Pago pastor',renovation:'Remodelación',cleaningSupplies:'Implementos de limpieza',furniture:'Muebles',equipmentPurchase:'Compra de equipos',equipmentMaintenance:'Mantenimiento de equipos',openingBalance:'Saldo inicial',incomeBreakdown:'Ingresos desglosados',expenseBreakdown:'Egresos desglosados',totalIncome:'Total ingresos',totalExpenses:'Total egresos',closingBalance:'Saldo final',recordMovement:'Registrar ingreso o egreso',manualDescription:'Descripción del movimiento',manualDescriptionHint:'Obligatoria para Actividades y Otros'});Object.assign(I.en,{tithes:'Tithes',offerings:'Offerings',firstFruits:'First fruits',activities:'Activities',otherIncome:'Other',titheOfTithes:'Tithe of tithes',titheOfOfferings:'Tithe of offerings',utilities:'Utilities',pastorPay:'Pastor payment',renovation:'Renovation',cleaningSupplies:'Cleaning supplies',furniture:'Furniture',equipmentPurchase:'Equipment purchase',equipmentMaintenance:'Equipment maintenance',openingBalance:'Opening balance',incomeBreakdown:'Income breakdown',expenseBreakdown:'Expense breakdown',totalIncome:'Total income',totalExpenses:'Total expenses',closingBalance:'Closing balance',recordMovement:'Record income or expense',manualDescription:'Transaction description',manualDescriptionHint:'Required for Activities and Other'});
 function ledgerRows(ledger,includeChurch=false){let totals=ledgerTotals(ledger),rows=[[t('category'),t('date'),t('description'),t('amount')],[t('openingBalance'),'','',totals.opening]];for(const type of ['income','expense']){let list=ledger.transactions.filter(x=>x.type===type),cats=type==='income'?incomeCategories:expenseCategories;rows.push([type==='income'?t('incomeBreakdown'):t('expenseBreakdown'),'','', '']);for(const cat of cats){let entries=list.filter(x=>x.category===cat);if(!entries.length)continue;for(const item of entries)rows.push([categoryLabel(cat),item.date,item.description||'',Number(item.amount)]);rows.push([`${lang==='es'?'Subtotal':'Subtotal'} · ${categoryLabel(cat)}`,'','',entries.reduce((n,x)=>n+Number(x.amount),0)])}}rows.push([t('totalIncome'),'','',totals.income],[t('totalExpenses'),'','',totals.expenses],[t('closingBalance'),'','',totals.closing]);return rows}
-function reportRowsPrevious(kind,scope){if(kind==='finance'){let ledgers=role==='pastor'?[ensureLedger(HOME_CHURCH)]:Object.values(financeLedgers),summary=sumLedgers(ledgers);if(role==='pastor')return ledgerRows(ledgers[0]);let rows=[[t('category'),t('churchLabel'),`${t('description')} / ${t('date')}`,t('amount')],[t('openingBalance'),t('general'),' ',summary.opening],[t('incomeBreakdown'),'','','']];for(const cat of incomeCategories){let entries=ledgers.flatMap(l=>l.transactions.filter(x=>x.type==='income'&&x.category===cat).map(x=>({...x,church:l.church})));if(entries.length){entries.forEach(x=>rows.push([categoryLabel(cat),x.church,x.description||x.date,x.amount]));rows.push([`${lang==='es'?'Subtotal':'Subtotal'} · ${categoryLabel(cat)}`,'','',entries.reduce((n,x)=>n+x.amount,0)])}}rows.push([t('totalIncome'),'','',summary.income],[t('expenseBreakdown'),'','','']);for(const cat of expenseCategories){let entries=ledgers.flatMap(l=>l.transactions.filter(x=>x.type==='expense'&&x.category===cat).map(x=>({...x,church:l.church})));if(entries.length){entries.forEach(x=>rows.push([categoryLabel(cat),x.church,x.description||x.date,x.amount]));rows.push([`${lang==='es'?'Subtotal':'Subtotal'} · ${categoryLabel(cat)}`,'','',entries.reduce((n,x)=>n+x.amount,0)])}}rows.push([t('totalExpenses'),'','',summary.expenses],[t('closingBalance'),t('general'),' ',summary.closing],['','', '', ''],[lang==='es'?'Saldo final por iglesia':'Closing balance by church','','','']);for(const l of ledgers)rows.push([l.church,'','',ledgerTotals(l).closing]);return rows}if(kind==='churches')return [['Iglesia',t('address'),t('pastorLabel'),t('totalMembers')],...churches.map(c=>[c[0],c[1],c[2],c[3]])];if(kind.startsWith('itaic'))return itaicReportRows(kind,scope);if(kind==='secretary'){if(role==='pastor')return [['Nombre',t('document'),t('age'),t('sex'),t('civil'),L('Asociación','Association'),t('baptism')],...members.filter(m=>m.church===HOME_CHURCH).map(m=>[m.name,m.id,m.age,m.sex,m.civil,assocName(m),m.baptized?t('yes'):t('no')])];return [['Iglesia',t('totalMembers'),t('baptized'),t('women'),t('men'),t('children')],...churches.map(c=>[c[0],c[3],Math.round(Number(c[3])*.74),Math.round(Number(c[3])*.56),Math.round(Number(c[3])*.44),Math.round(Number(c[3])*.15)])]}return [['Nombre',t('document'),t('age'),t('sex'),t('civil'),L('Asociación','Association'),t('baptism')],...members.map(m=>[m.name,m.id,m.age,m.sex,m.civil,assocName(m),m.baptized?t('yes'):t('no')])]}
+function reportRowsPrevious(kind,scope){if(kind==='finance'){let ledgers=role==='pastor'?[ensureLedger(HOME_CHURCH)]:Object.values(financeLedgers),summary=sumLedgers(ledgers);if(role==='pastor')return ledgerRows(ledgers[0]);let rows=[[t('category'),t('churchLabel'),`${t('description')} / ${t('date')}`,t('amount')],[t('openingBalance'),t('general'),' ',summary.opening],[t('incomeBreakdown'),'','','']];for(const cat of incomeCategories){let entries=ledgers.flatMap(l=>l.transactions.filter(x=>x.type==='income'&&x.category===cat).map(x=>({...x,church:l.church})));if(entries.length){entries.forEach(x=>rows.push([categoryLabel(cat),x.church,x.description||x.date,x.amount]));rows.push([`${lang==='es'?'Subtotal':'Subtotal'} · ${categoryLabel(cat)}`,'','',entries.reduce((n,x)=>n+x.amount,0)])}}rows.push([t('totalIncome'),'','',summary.income],[t('expenseBreakdown'),'','','']);for(const cat of expenseCategories){let entries=ledgers.flatMap(l=>l.transactions.filter(x=>x.type==='expense'&&x.category===cat).map(x=>({...x,church:l.church})));if(entries.length){entries.forEach(x=>rows.push([categoryLabel(cat),x.church,x.description||x.date,x.amount]));rows.push([`${lang==='es'?'Subtotal':'Subtotal'} · ${categoryLabel(cat)}`,'','',entries.reduce((n,x)=>n+x.amount,0)])}}rows.push([t('totalExpenses'),'','',summary.expenses],[t('closingBalance'),t('general'),' ',summary.closing],['','', '', ''],[lang==='es'?'Saldo final por iglesia':'Closing balance by church','','','']);for(const l of ledgers)rows.push([l.church,'','',ledgerTotals(l).closing]);return rows}if(kind==='churches')return [['Iglesia',t('address'),t('pastorLabel'),t('totalMembers')],...churches.map(c=>[c[0],c[1],c[2],c[3]])];if(kind.startsWith('itaic'))return itaicReportRows(kind,scope);if(kind==='secretary'){if(role==='pastor')return [['Nombre',t('document'),t('age'),t('sex'),t('civil'),L('Asociación','Association'),t('baptism')],...members.filter(m=>m.church===HOME_CHURCH).map(m=>[m.name,m.id,m.age,m.sex,m.civil,assocName(m),m.baptized?t('yes'):t('no')])];return [['Iglesia',t('totalMembers'),t('baptized'),t('women'),t('men'),t('children')],...churches.map(c=>{let l=members.filter(m=>m.church===c[0]);return [c[0],l.length,l.filter(m=>m.baptized).length,l.filter(m=>m.sex==='Femenino').length,l.filter(m=>m.sex==='Masculino').length,l.filter(m=>m.assoc==='ANAIC').length]}),(()=>{let l=circuitMembers();return [L('Total del circuito (el pastor se cuenta una vez)','Circuit total (each pastor counted once)'),l.length,l.filter(m=>m.baptized).length,l.filter(m=>m.sex==='Femenino').length,l.filter(m=>m.sex==='Masculino').length,l.filter(m=>m.assoc==='ANAIC').length]})()]}return [['Nombre',t('document'),t('age'),t('sex'),t('civil'),L('Asociación','Association'),t('baptism')],...circuitMembers().map(m=>[m.name,m.id,m.age,m.sex,m.civil,assocName(m),m.baptized?t('yes'):t('no')])]}
 function financePage(){if(role==='pastor'){let ledger=ensureLedger(HOME_CHURCH),totals=ledgerTotals(ledger),cats=(type,list)=>list.map(c=>{let sum=ledger.transactions.filter(x=>x.type===type&&x.category===c).reduce((n,x)=>n+Number(x.amount),0);return drillRows(type,c,sum,ledger)}).join('');return `${pageHead(t('finance'),HOME_CHURCH+' · '+periodLabelOf(HOME_CHURCH),`<button class="primary" data-modal="movement">＋ ${t('recordMovement')}</button><button class="secondary" data-export="finance">${t('generate')} →</button>`)}<div class="summary-band"><div><small>${t('openingBalance')}${closureData(HOME_CHURCH).closed.length?'':` <button class="inline-actions" data-modal="openingBalance" title="${L('Editar saldo inicial','Edit opening balance')}">✎</button>`}</small><b>$${totals.opening.toLocaleString('es-CO')}</b></div><div><small>${t('totalIncome')}</small><b>$${totals.income.toLocaleString('es-CO')}</b></div><div><small>${t('totalExpenses')}</small><b>$${totals.expenses.toLocaleString('es-CO')}</b></div><div><small>${t('closingBalance')}</small><b>$${totals.closing.toLocaleString('es-CO')}</b></div></div><div class="grid-2"><section class="panel"><div class="panel-head"><div><h2>${t('incomeBreakdown')}</h2><p>${t('totalIncome')}: $${totals.income.toLocaleString('es-CO')}</p></div></div><div class="table-card"><table class="data-table compact"><tbody>${cats('income',incomeCategories)}</tbody></table></div></section><section class="panel"><div class="panel-head"><div><h2>${t('expenseBreakdown')}</h2><p>${t('totalExpenses')}: $${totals.expenses.toLocaleString('es-CO')}</p></div></div><div class="table-card"><table class="data-table compact"><tbody>${cats('expense',expenseCategories)}</tbody></table></div></section></div><section class="table-card"><div class="table-tools"><b>${lang==='es'?'Movimientos del periodo':'Current period transactions'}</b></div><table class="data-table"><thead><tr><th>${t('date')}</th><th>${t('type')}</th><th>${t('category')}</th><th>${t('description')}</th><th>${t('amount')}</th><th></th></tr></thead><tbody>${ledger.transactions.map((x,i)=>({x,i})).reverse().map(({x,i})=>`<tr><td>${x.date}</td><td>${t(x.type==='income'?'income':'expenses')}</td><td>${categoryLabel(x.category)}</td><td>${x.description||'—'}</td><td>$${Number(x.amount).toLocaleString('es-CO')}</td><td class="tx-actions">${x.auto?`<span class="status">${L('Auto','Auto')}</span>`:`<button class="inline-actions" data-it4="editTx|${i}" title="${L('Editar','Edit')}">✎</button><button class="inline-actions" data-it4="delTx|${i}" title="${L('Eliminar','Delete')}">×</button>`}</td></tr>`).join('')}</tbody></table></section>${periodPanel(HOME_CHURCH)}`}let ledgers=Object.values(financeLedgers),sum=sumLedgers(ledgers),churchRowsHtml=ledgers.map(l=>{let x=ledgerTotals(l);return `<tr><td><strong>${l.church}</strong></td><td>$${x.opening.toLocaleString('es-CO')}</td><td>$${x.income.toLocaleString('es-CO')}</td><td>$${x.expenses.toLocaleString('es-CO')}</td><td><strong>$${x.closing.toLocaleString('es-CO')}</strong></td></tr>`}).join('');return `${pageHead(t('finance'),t('financeSubtitle'),`<button class="primary" data-do="report">${t('generate')} →</button>`)}<div class="summary-band"><div><small>${t('openingBalance')}</small><b>$${sum.opening.toLocaleString('es-CO')}</b></div><div><small>${t('totalIncome')}</small><b>$${sum.income.toLocaleString('es-CO')}</b></div><div><small>${t('totalExpenses')}</small><b>$${sum.expenses.toLocaleString('es-CO')}</b></div><div><small>${t('closingBalance')}</small><b>$${sum.closing.toLocaleString('es-CO')}</b></div></div><section class="panel"><div class="panel-head"><div><h2>${lang==='es'?'Desglose general por concepto':'Circuit-wide breakdown by category'}</h2><p>${t('dateRange')}</p></div></div><div class="grid-2"><div><h3>${t('incomeBreakdown')}</h3><table class="data-table compact"><tbody>${incomeCategories.map(c=>`<tr><td>${categoryLabel(c)}</td><td>$${ledgers.flatMap(l=>l.transactions).filter(x=>x.type==='income'&&x.category===c).reduce((n,x)=>n+x.amount,0).toLocaleString('es-CO')}</td></tr>`).join('')}</tbody></table></div><div><h3>${t('expenseBreakdown')}</h3><table class="data-table compact"><tbody>${expenseCategories.map(c=>`<tr><td>${categoryLabel(c)}</td><td>$${ledgers.flatMap(l=>l.transactions).filter(x=>x.type==='expense'&&x.category===c).reduce((n,x)=>n+x.amount,0).toLocaleString('es-CO')}</td></tr>`).join('')}</tbody></table></div></div></section><section class="table-card"><table class="data-table"><thead><tr><th>${t('churchLabel')}</th><th>${t('openingBalance')}</th><th>${t('totalIncome')}</th><th>${t('totalExpenses')}</th><th>${t('closingBalance')}</th></tr></thead><tbody>${churchRowsHtml}</tbody></table></section>`}
 function presbyterDashboard(){let s=sumLedgers(Object.values(financeLedgers));return `${pageHead(`${t('hello')}, ${roles.presbitero[lang]} 👋`,lang==='es'?'Resumen general del Circuito Córdoba.':'Córdoba Circuit overview.')} ${stats([['⌂',t('totalChurches'),'12',lang==='es'?'en el circuito':'in circuit'],['♙',t('totalMembers'),'1,246',`<span class="positive">↑ 4.8%</span> ${lang==='es'?'este año':'this year'}`],['✧',t('baptized'),'918','73.6%'],['◈',t('monthlyIncome'),`$${s.income.toLocaleString('es-CO')}`,t('thisMonth')]])}<div class="grid-2"><section class="panel"><div class="panel-head"><div><h2>${t('churchOverview')}</h2><p>${t('dateRange')}</p></div><button class="text-link" data-go="churches">${t('viewAll')} →</button></div>${churchRows()}</section><section class="panel"><div class="panel-head"><div><h2>${t('recentActivity')}</h2><p>${lang==='es'?'Actividad del circuito':'Circuit activity'}</p></div></div>${activityRows()}</section></div>`}
 function reportHtml(kind,scope){let title=kind==='finance'||kind==='itaic-finance'?t('financialReportTitle'):t('generalReportTitle'),headers=reportHeader(kind,scope),rows=reportRows(kind,scope),body=rows.map((r,ri)=>`<tr>${r.map((v,ci)=>{let value=(kind==='finance'||kind==='period-finance')&&ci===r.length-1&&typeof v==='number'?`$${v.toLocaleString('es-CO')}`:v;return ri===0?`<th>${reportEsc(value)}</th>`:`<td>${reportEsc(value)}</td>`}).join('')}</tr>`).join('');return `<article class="formal-report"><header class="report-letterhead"><img class="report-mark" style="width:58px;height:58px;object-fit:contain;flex:none" src="${window.AIC_REPORT_LOGO}" alt="Logo de la AIC"><div><b>${reportEsc(headers[0])}</b><span>${reportEsc(headers[1])}</span>${headers[2]?`<span>${reportEsc(headers[2])}</span>`:''}</div></header><h1>${reportEsc(title)}</h1><p class="report-date">${reportEsc(t('reportingPeriod'))}: ${new Date().toLocaleDateString(lang==='es'?'es-CO':'en-US')}</p><table class="formal-table">${body}</table><footer>${reportEsc(t('headerAic'))} · ${reportEsc(t('headerCircuit'))}</footer></article>`}
@@ -158,7 +158,7 @@ document.addEventListener('click',e=>{let action=e.target.closest('[data-do="rep
 function reportHtml(kind,scope){let title=reportTitleFor(kind,scope,kind.endsWith('finance')||kind==='finance'?t('financialReportTitle'):t('generalReportTitle')),headers=reportHeader(kind,scope),rows=reportRows(kind,scope),body=rows.map((r,i)=>`<tr>${r.map(v=>i===0?`<th>${reportEsc(v)}</th>`:`<td>${reportEsc(v)}</td>`).join('')}</tr>`).join('');return `<article class="formal-report"><header class="report-letterhead"><img class="report-mark" style="width:58px;height:58px;object-fit:contain;flex:none" src="${window.AIC_REPORT_LOGO}" alt="Logo de la AIC"><div><b>${reportEsc(headers[0])}</b><span>${reportEsc(headers[1])}</span>${headers[2]?`<span>${reportEsc(headers[2])}</span>`:''}</div></header><h1>${reportEsc(title)}</h1><p class="report-date">${reportEsc(t('reportingPeriod'))}: ${new Date().toLocaleDateString(lang==='es'?'es-CO':'en-US')}</p><table class="formal-table">${body}</table><footer>${reportEsc(t('headerAic'))} · ${reportEsc(t('headerCircuit'))}</footer></article>`}
 function pastorDashboard(){let local=members.filter(m=>m.church===HOME_CHURCH),baptized=local.filter(m=>m.baptized).length,unbaptized=local.length-baptized;return `${pageHead(lang==='es'?'Resumen de mi iglesia':'My church overview',HOME_CHURCH+' · '+homeRow()[1])} ${stats([['♙',t('totalMembers'),local.length,t('membersSubtitle')],['✧',t('baptized'),baptized,lang==='es'?'Miembros bautizados':'Baptized members'],['○',t('no'),unbaptized,lang==='es'?'Miembros pendientes de bautismo':'Not baptized'],['◈',t('balance'),money(ledgerTotals(ensureLedger(HOME_CHURCH)).closing),periodLabelOf(HOME_CHURCH)]])}<div class="grid-2"><section class="panel"><div class="panel-head"><div><h2>${lang==='es'?'Composición de la iglesia':'Church composition'}</h2><p>${HOME_CHURCH}</p></div></div><div class="summary-band">${assocList().map(a=>`<div><small>${a[0]}</small><b>${local.filter(m=>m.assoc===a[0]).length}</b></div>`).join('')}</div><div class="church-row"><div class="church-emblem">⌂</div><div><b>${HOME_CHURCH}</b><small>${homeRow()[1]}</small></div><div class="row-end"><small>${t('pastorLabel')}</small><b>${pastorName()}</b></div></div></section><section class="panel"><div class="panel-head"><div><h2>${lang==='es'?'Actividad de mi iglesia':'My church activity'}</h2><p>${lang==='es'?'Movimientos recientes locales':'Recent local activity'}</p></div></div><div class="activity"><div class="activity-row"><div class="activity-dot">♙</div><div><b>${lang==='es'?'Miembros registrados':'Members registered'}</b><small>${local.length} ${t('membersLabel')}</small></div><time>${t('thisMonth')}</time></div><div class="activity-row"><div class="activity-dot">◈</div><div><b>${lang==='es'?'Saldo del periodo':'Current period balance'}</b><small>${money(ledgerTotals(ensureLedger(HOME_CHURCH)).closing)}</small></div><time>${t('finance')}</time></div></div></section></div>`}
 function teacherDashboard(){let courses=teacherFilteredList(),students=[...new Set(courses.flatMap(c=>c.students))],records=[];for(let c of courses){let assessments=courseAssessments[c.id]||[];for(let id of c.students){let m=members.find(x=>x.id===id),p=paymentFor(id);if(!m)continue;if(assessments.length)for(let a of assessments)records.push([`${t(c.year)} · ${m.name}`,`${a.name} (${a.weight}%)`,a.grades[id]??'—',a.grades[id]!==undefined?(Number(a.grades[id])*a.weight/100).toFixed(2):'—',`$${p.paid.toLocaleString('es-CO')}`,`$${(p.due-p.paid).toLocaleString('es-CO')}`]);else records.push([`${t(c.year)} · ${m.name}`,t('notAvailable'),'—','—',`$${p.paid.toLocaleString('es-CO')}`,`$${(p.due-p.paid).toLocaleString('es-CO')}`])}}let nAssess=courses.reduce((n,c)=>n+(courseAssessments[c.id]||[]).length,0);return `${pageHead(lang==='es'?'Panel de maestro':'Teacher dashboard',t('teacherWelcome'))}${homeFilterBar()}${stats([['▣',t('myCourses'),courses.length,lang==='es'?'Cursos asignados':'Assigned courses'],['♙',t('students'),students.length,lang==='es'?'Estudiantes de mis grupos':'Students in my groups'],['✎',t('grades'),nAssess,lang==='es'?'Evaluaciones en mis cursos':'Assessments in my courses']])}<section class="panel"><div class="panel-head"><div><h2>${t('myCourses')}</h2><p>${lang==='es'?'Solo aparecen los cursos y estudiantes asignados a tu usuario.':'Only your assigned courses and students are shown.'}</p></div></div>${courses.map(c=>teacherSummary(c)).join('')||`<div class="empty">${t('noAssignedCourses')}</div>`}</section><section class="panel"><div class="panel-head"><div><h2>${lang==='es'?'Notas y abonos de mis estudiantes':'My students’ grades and payments'}</h2><p>${lang==='es'?'Detalle por curso, estudiante y evaluación':'Details by course, student, and assessment'}</p></div></div><div class="table-card"><table class="data-table"><thead><tr><th>${t('student')} · ${t('courseYear')}</th><th>${t('assessmentName')}</th><th>${t('grades')}</th><th>${t('weightedTotal')}</th><th>${t('paid')}</th><th>${t('owed')}</th></tr></thead><tbody>${records.map(r=>`<tr>${r.map((v,i)=>`<td>${i===0||i===2?`<strong>${reportEsc(v)}</strong>`:reportEsc(v)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="6" class="empty">${t('noAssignedCourses')}</td></tr>`}</tbody></table></div></section>`}
-function secretaryDashboard(){return `${pageHead(t('secretary'),t('secretarySubtitle'))}${stats(memberStats(members))}<section class="panel"><div class="panel-head"><div><h2>${t('churchOverview')}</h2><p>${lang==='es'?'Distribución de membresía por iglesia':'Membership by church'}</p></div><button class="primary" data-go="secretary">${t('generate')} →</button></div>${churchRows()}</section>`}
+function secretaryDashboard(){return `${pageHead(t('secretary'),t('secretarySubtitle'))}${stats(memberStats(circuitMembers()))}<section class="panel"><div class="panel-head"><div><h2>${t('churchOverview')}</h2><p>${lang==='es'?'Distribución de membresía por iglesia':'Membership by church'}</p></div><button class="primary" data-go="secretary">${t('generate')} →</button></div>${churchRows()}</section>`}
 function treasurerDashboard(){return `${pageHead(t('finance'),t('financeSubtitle'))}<div class="summary-band"><div><small>${t('income')}</small><b>$18.640.000</b></div><div><small>${t('expenses')}</small><b>$9.520.000</b></div><div><small>${t('balance')}</small><b>$9.120.000</b></div></div><section class="panel"><div class="panel-head"><div><h2>${lang==='es'?'Resumen financiero por iglesia':'Finance by church'}</h2><p>${t('dateRange')}</p></div><button class="primary" data-go="finance">${t('generate')} →</button></div><div class="table-card"><table class="data-table"><thead><tr><th>${t('churchLabel')}</th><th>${t('income')}</th><th>${t('expenses')}</th><th>${t('final')}</th></tr></thead><tbody>${churches.map((c,i)=>`<tr><td><strong>${c[0]}</strong></td><td>$${(2450000-i*260000).toLocaleString('es-CO')}</td><td>$${(1130000-i*110000).toLocaleString('es-CO')}</td><td><strong>$${(3120000+i*230000).toLocaleString('es-CO')}</strong></td></tr>`).join('')}</tbody></table></div></section>`}
 function presbyterDashboard(){return `${pageHead(`${t('hello')}, ${roles.presbitero[lang]} 👋`,lang==='es'?'Resumen general del Circuito Córdoba.':'Córdoba Circuit overview.')} ${stats([['⌂',t('totalChurches'),'12',lang==='es'?'en el circuito':'in circuit'],['♙',t('totalMembers'),'1,246',`<span class="positive">↑ 4.8%</span> ${lang==='es'?'este año':'this year'}`],['✧',t('baptized'),'918','73.6%'],['◈',t('monthlyIncome'),'$18.640.000',t('thisMonth')]])}<div class="grid-2"><section class="panel"><div class="panel-head"><div><h2>${t('churchOverview')}</h2><p>${t('dateRange')}</p></div><button class="text-link" data-go="churches">${t('viewAll')} →</button></div>${churchRows()}</section><section class="panel"><div class="panel-head"><div><h2>${t('recentActivity')}</h2><p>${lang==='es'?'Actividad del circuito':'Circuit activity'}</p></div></div>${activityRows()}</section></div>`}
 function dashboard(){if(role==='pastor')return pastorDashboard();if(role==='maestro')return teacherDashboard();if(role==='tesorero')return treasurerDashboard();if(role==='secretario')return secretaryDashboard();if(role==='presbitero')return presbyterDashboard();return `${pageHead(t('itaicAdmin'),t('itaicSubtitle'))}<section class="panel"><div class="toolbar"><button class="primary" data-go="itaic">${t('itaic')} →</button></div></section>`}
@@ -167,7 +167,7 @@ function itaicFinancePage(){let totalDue=itaicPayments.reduce((a,p)=>a+p.due,0),
 Object.assign(I.es,{courseGroups:'Cursos y grupos',courseGroupsHint:'Consulta los estudiantes, maestros y calificaciones por grupo.',teacherAssigned:'Maestro asignado al curso.',itaicSubtitle:'Instituto Teológico de la AIC.'});Object.assign(I.en,{courseGroups:'Courses and groups',courseGroupsHint:'Review students, teachers, and grades by group.',teacherAssigned:'Teacher assigned to course.',itaicSubtitle:'AIC Theological Institute.'});
 function reportHtml(kind,scope){let title=reportTitleFor(kind,scope,kind.endsWith('finance')||kind==='finance'?t('financialReportTitle'):t('generalReportTitle')),headers=reportHeader(kind,scope),rows=reportRows(kind,scope),body=rows.map((r,i)=>`<tr>${r.map((v,ci)=>{let value=(kind==='finance'||kind==='period-finance')&&ci===r.length-1&&typeof v==='number'?`$${v.toLocaleString('es-CO')}`:v;return i===0?`<th>${reportEsc(value)}</th>`:`<td>${reportEsc(value)}</td>`}).join('')}</tr>`).join('');return `<article class="formal-report"><header class="report-letterhead"><img class="report-mark" style="width:58px;height:58px;object-fit:contain;flex:none" src="${window.AIC_REPORT_LOGO}" alt="Logo de la AIC"><div><b>${reportEsc(headers[0])}</b><span>${reportEsc(headers[1])}</span>${headers[2]?`<span>${reportEsc(headers[2])}</span>`:''}</div></header><h1>${reportEsc(title)}</h1><p class="report-date">${reportEsc(t('reportingPeriod'))}: ${new Date().toLocaleDateString(lang==='es'?'es-CO':'en-US')}</p><table class="formal-table">${body}</table><footer>${reportEsc(t('headerAic'))} · ${reportEsc(t('headerCircuit'))}</footer></article>`}
 function treasurerDashboard(){let s=sumLedgers(Object.values(financeLedgers));return `${pageHead(t('finance'),t('financeSubtitle'))}<div class="summary-band"><div><small>${t('openingBalance')}</small><b>$${s.opening.toLocaleString('es-CO')}</b></div><div><small>${t('totalIncome')}</small><b>$${s.income.toLocaleString('es-CO')}</b></div><div><small>${t('totalExpenses')}</small><b>$${s.expenses.toLocaleString('es-CO')}</b></div><div><small>${t('closingBalance')}</small><b>$${s.closing.toLocaleString('es-CO')}</b></div></div><section class="panel"><div class="panel-head"><div><h2>${t('incomeBreakdown')} · ${t('expenseBreakdown')}</h2><p>${t('dateRange')}</p></div><button class="primary" data-go="finance">${t('generate')} →</button></div><p>${lang==='es'?'Ingresos y egresos consolidados por rubro.':'Income and expenses consolidated by category.'}</p></section>`}
-function presbyterDashboard(){let s=sumLedgers(Object.values(financeLedgers));return `${pageHead(`${t('hello')}, ${roles.presbitero[lang]} 👋`,lang==='es'?'Resumen general del Circuito Córdoba.':'Córdoba Circuit overview.')} ${stats([['⌂',t('totalChurches'),churches.length,lang==='es'?'en el circuito':'in circuit'],['♙',t('totalMembers'),members.length,t('registered')],['✧',t('baptized'),members.filter(m=>m.baptized).length,''],['◈',t('monthlyIncome'),`$${s.income.toLocaleString('es-CO')}`,t('thisMonth')]])}<div class="grid-2"><section class="panel"><div class="panel-head"><div><h2>${t('churchOverview')}</h2><p>${t('dateRange')}</p></div><button class="text-link" data-go="churches">${t('viewAll')} →</button></div>${churchRows()}</section><section class="panel"><div class="panel-head"><div><h2>${t('recentActivity')}</h2><p>${lang==='es'?'Actividad del circuito':'Circuit activity'}</p></div></div>${activityRows()}</section></div>`}
+function presbyterDashboard(){let s=sumLedgers(Object.values(financeLedgers));return `${pageHead(`${t('hello')}, ${roles.presbitero[lang]} 👋`,lang==='es'?'Resumen general del Circuito Córdoba.':'Córdoba Circuit overview.')} ${stats([['⌂',t('totalChurches'),churches.length,lang==='es'?'en el circuito':'in circuit'],['♙',t('totalMembers'),circuitMembers().length,t('registered')],['✧',t('baptized'),circuitMembers().filter(m=>m.baptized).length,''],['◈',t('monthlyIncome'),`$${s.income.toLocaleString('es-CO')}`,t('thisMonth')]])}<div class="grid-2"><section class="panel"><div class="panel-head"><div><h2>${t('churchOverview')}</h2><p>${t('dateRange')}</p></div><button class="text-link" data-go="churches">${t('viewAll')} →</button></div>${churchRows()}</section><section class="panel"><div class="panel-head"><div><h2>${t('recentActivity')}</h2><p>${lang==='es'?'Actividad del circuito':'Circuit activity'}</p></div></div>${activityRows()}</section></div>`}
 const originalReportRowsForFinance=reportRowsPrevious;
 function reportRows(kind,scope){if(kind==='finance'&&role!=='pastor'){ let ledgers=Object.values(financeLedgers),summary=sumLedgers(ledgers),rows=[[t('category'),t('amount')],[t('openingBalance'),summary.opening],[t('incomeBreakdown'),'']];for(const cat of incomeCategories){let amount=ledgers.flatMap(l=>l.transactions).filter(x=>x.type==='income'&&x.category===cat).reduce((n,x)=>n+Number(x.amount),0);rows.push([categoryLabel(cat),amount])}rows.push([t('totalIncome'),summary.income],[t('expenseBreakdown'),'']);for(const cat of expenseCategories){let amount=ledgers.flatMap(l=>l.transactions).filter(x=>x.type==='expense'&&x.category===cat).reduce((n,x)=>n+Number(x.amount),0);rows.push([categoryLabel(cat),amount])}rows.push([t('totalExpenses'),summary.expenses],[t('closingBalance'),summary.closing]);return rows}return originalReportRowsForFinance(kind,scope)}
 
@@ -524,7 +524,8 @@ const PERSIST_VARS=['members','churches','financeLedgers','itaicCourses','itaicP
 let persistBlocked=false;
 function persistSave(){
   if(persistBlocked)return;
-  try{let o={},prev=null;if(session){try{prev=JSON.parse(localStorage.getItem(PERSIST_KEY)).data}catch(e){}}PERSIST_VARS.forEach(n=>{try{if(session&&(n==='churches'||n==='pastorsList')){if(prev&&n in prev)o[n]=prev[n];return}o[n]=eval(n)}catch(e){}});localStorage.setItem(PERSIST_KEY,JSON.stringify({v:1,data:o}))}catch(e){}
+  if(realActivo){realEstadoGuardar();return}
+  try{let o={},prev=null;if(session){try{prev=JSON.parse(localStorage.getItem(PERSIST_KEY)).data}catch(e){}}PERSIST_VARS.forEach(n=>{try{if(session&&(n==='churches'||n==='pastorsList')){if(prev&&n in prev)o[n]=prev[n];return}o[n]=n==='members'?members.filter(m=>!m.virtualPastor):eval(n)}catch(e){}});localStorage.setItem(PERSIST_KEY,JSON.stringify({v:1,data:o}))}catch(e){}
 }
 function persistLoad(){
   let raw;try{raw=localStorage.getItem(PERSIST_KEY)}catch(e){return}
@@ -1013,7 +1014,7 @@ document.addEventListener('click',e=>{
 function assocLabel(code){let a=assocList().find(x=>x[0]===code);return a?a[1]:''}
 const assocTitle=code=>code?`${code} — ${assocLabel(code)}`:L('Todas las asociaciones','All associations');
 let churchFilter='',baptFilter='';/* '' todos · 'yes' bautizados · 'no' no bautizados */
-function scopeMembers(){return role==='pastor'?members.filter(m=>m.church===HOME_CHURCH):members.filter(m=>!churchFilter||m.church===churchFilter)}
+function scopeMembers(){return role==='pastor'?members.filter(m=>m.church===HOME_CHURCH):members.filter(m=>(!churchFilter||m.church===churchFilter)&&(!m.virtualPastor||!!churchFilter||m.cuentaGeneral))}
 function memberStats(list){
   let b=list.filter(m=>m.baptized).length,w=list.filter(m=>m.sex==='Femenino').length,k=list.filter(m=>m.assoc==='ANAIC').length;
   return [['♙',t('totalMembers'),list.length,t('registered')],['✧',t('baptized'),b,list.length?(b/list.length*100).toFixed(1)+'%':'0%'],['♀',t('women'),w,t('women')],['♧',t('children'),k,L('Asociación ANAIC','ANAIC association')]];
@@ -1060,7 +1061,7 @@ editMember=function(id){
 memberRows=function(){
   let circuit=role!=='pastor',can=role==='pastor',q=filter.toLowerCase();
   let data=scopeMembers().filter(m=>`${m.name} ${m.id}`.toLowerCase().includes(q)&&(!assocFilter||m.assoc===assocFilter)&&(!baptFilter||(baptFilter==='yes')===!!m.baptized));
-  return data.map(m=>`<tr><td><div class="person-cell"><span class="mini-avatar">${reportEsc(m.name.split(' ').map(x=>x[0]).slice(0,2).join(''))}</span><strong>${reportEsc(m.name)}</strong></div></td><td>${reportEsc(m.id)}</td><td>${m.age}</td><td>${m.sex}</td><td>${m.civil}</td>${circuit?`<td>${reportEsc(m.church)}</td>`:''}<td>${m.assoc?`<span class="assoc-badge">${m.assoc}</span>`:'<span class="muted">—</span>'}</td><td><span class="status ${m.baptized?'':'pending'}">${m.baptized?t('yes'):t('no')}</span></td><td>${vsEstadoBadge(m)}</td><td><button class="inline-actions" data-it7="viewMember|${reportEsc(m.id)}" title="${L('Ver detalle','View details')}">ⓘ</button>${can?`<button class="inline-actions" data-it3="editMember|${reportEsc(m.id)}" title="${L('Editar','Edit')}">✎</button>`:''}${movPuedeTrasladar()?`<button class="inline-actions" data-it7="transferMember|${reportEsc(m.id)}" title="${L('Trasladar a otra iglesia','Transfer to another church')}">⇄</button>`:''}${movPuedeTrasladar()?`<button class="inline-actions" data-it7="bajaMember|${reportEsc(m.id)}" title="${L('Dar de baja','Remove from membership')}">⊖</button>`:''}</td></tr>`).join('')||`<tr><td colspan="${circuit?10:9}" class="empty">${t('empty')}</td></tr>`;
+  return data.map(m=>`<tr><td><div class="person-cell"><span class="mini-avatar">${reportEsc(m.name.split(' ').map(x=>x[0]).slice(0,2).join(''))}</span><strong>${reportEsc(m.name)}</strong>${m.virtualPastor?`<span class="assoc-badge">${L('Pastor','Pastor')}</span>`:''}</div></td><td>${reportEsc(m.virtualPastor?m.cedula:m.id)}</td><td>${m.age}</td><td>${m.sex}</td><td>${m.civil}</td>${circuit?`<td>${reportEsc(m.church)}</td>`:''}<td>${m.assoc?`<span class="assoc-badge">${m.assoc}</span>`:'<span class="muted">—</span>'}</td><td><span class="status ${m.baptized?'':'pending'}">${m.baptized?t('yes'):t('no')}</span></td><td>${vsEstadoBadge(m)}</td><td><button class="inline-actions" data-it7="viewMember|${reportEsc(m.id)}" title="${L('Ver detalle','View details')}">ⓘ</button>${can&&!m.virtualPastor?`<button class="inline-actions" data-it3="editMember|${reportEsc(m.id)}" title="${L('Editar','Edit')}">✎</button>`:''}${movPuedeTrasladar()&&!m.virtualPastor?`<button class="inline-actions" data-it7="transferMember|${reportEsc(m.id)}" title="${L('Trasladar a otra iglesia','Transfer to another church')}">⇄</button>`:''}${movPuedeTrasladar()&&!m.virtualPastor?`<button class="inline-actions" data-it7="bajaMember|${reportEsc(m.id)}" title="${L('Dar de baja','Remove from membership')}">⊖</button>`:''}</td></tr>`).join('')||`<tr><td colspan="${circuit?10:9}" class="empty">${t('empty')}</td></tr>`;
 };
 secretaryPage=function(){
   let af=assocFilter,circuit=role!=='pastor',scoped=scopeMembers(),inA=af?scoped.filter(m=>m.assoc===af):scoped;
@@ -1646,7 +1647,10 @@ function stripTitle(name){
 }
 const composeName=(title,base)=>(title?title+' ':'')+String(base||'').trim();
 const memberBase=m=>m.rawName!==undefined?m.rawName:stripTitle(m.name).base;
-function pastorName(){let p=pastorsList.find(x=>x.id==='p-1');return p?p.name:churches[0][2]}
+function pastorName(){
+  if(session&&session.perfil){let q=pastorsList.find(x=>x.idNumber===String(session.perfil.cedula||''));return q?q.name:(session.perfil.nombre||'')}
+  let p=pastorsList.find(x=>x.id==='p-1');return p?p.name:((churches[0]||[])[2]||'')
+}
 function maestraName(){let m=members.find(x=>(x.rawName||x.name)==='Ana Lucía Ríos');return m?m.name:'Ana Lucía Ríos'}
 const homeRow=()=>churches.find(c=>c[0]===HOME_CHURCH)||churches[0]||['','','','0'];
 const pastorChurches=()=>churches.filter(c=>c[2]===pastorName());
@@ -2580,11 +2584,11 @@ function cuShowClave(titulo,cedula,clave){
 function cuCandidates(){
   let out=[],seen=new Set();
   pastorsList.forEach(p=>{let c=cleanId(p.idNumber);if(!c||seen.has(c))return;seen.add(c);out.push({cedula:c,nombre:p.baseName||p.name,titulo:CU_TITLES.includes(p.title)?p.title:'',fuente:'pastor',iglesias:churches.filter(x=>x[2]===p.name).map(x=>x[0])})});
-  members.forEach(m=>{let c=cleanId(m.id);if(!c||seen.has(c))return;seen.add(c);out.push({cedula:c,nombre:m.rawName||m.name,titulo:CU_TITLES.includes(m.title)?m.title:'',fuente:'miembro',iglesias:m.church?[m.church]:[]})});
+  members.filter(m=>!m.virtualPastor).forEach(m=>{let c=cleanId(m.id);if(!c||seen.has(c))return;seen.add(c);out.push({cedula:c,nombre:m.rawName||m.name,titulo:CU_TITLES.includes(m.title)?m.title:'',fuente:'miembro',iglesias:m.church?[m.church]:[]})});
   return out.sort((a,b)=>a.nombre.localeCompare(b.nombre));
 }
 function cuIglesiasField(cf){
-  return `<div class="field" id="cuIgl" ${cf.roles.includes('pastor')?'':'hidden'}><label>${L('Iglesias a cargo','Churches in charge')}</label><div class="cu-checks">${churches.map(c=>`<label class="cu-check"><input type="checkbox" name="iglesia" value="${reportEsc(c[0])}" ${cf.igl.includes(c[0])?'checked':''}> ${reportEsc(c[0])}</label>`).join('')}</div></div>`;
+  return `<div class="field" id="cuIgl" ${cf.roles.includes('pastor')?'':'hidden'}><label>${L('Iglesias a cargo','Churches in charge')}</label><p class="muted" style="font-size:12px;margin:0">${L('Las iglesias del pastor se asignan desde Iglesias. Puedes crear la cuenta sin asignarle una ahora: las verá en cuanto se la asignes.','A pastor’s churches are assigned from Churches. You can create the account without one now: he will see them as soon as you assign one.')}</p></div>`;
 }
 function cuRolesField(cf,locked,keep){
   keep=[].concat(keep||[]);
@@ -2606,7 +2610,6 @@ function cuNueva(){
     let roles=isP?cuRolesMarcados():['maestro'];
     if(!roles.length)return L('Marca al menos un rol.','Check at least one role.');
     let igl=$$('#cuForm input[name=iglesia]').filter(x=>x.checked).map(x=>x.value);
-    if(roles.includes('pastor')&&!igl.length)return L('Marca al menos una iglesia para el pastor.','Check at least one church for the pastor.');
     let r=await sbFunction({accion:'crear',cedula,nombre,titulo:titulo||null,roles,iglesias:roles.includes('pastor')?igl:[]});
     if(!r.ok)return r.error;
     if(r.ya_existia){
@@ -2652,7 +2655,6 @@ function cuEditar(p){
     if(isP){
       let roles=cuRolesMarcados(),igl=$$('#cuForm input[name=iglesia]').filter(x=>x.checked).map(x=>x.value);
       if(!roles.length)return L('Marca al menos un rol.','Check at least one role.');
-      if(roles.includes('pastor')&&!igl.length)return L('Marca al menos una iglesia para el pastor.','Check at least one church for the pastor.');
       if(cedula!==p.cedula)body.nueva_cedula=cedula;
       body.roles=roles;body.iglesias=roles.includes('pastor')?igl:[];
     }
@@ -2788,7 +2790,7 @@ let baseViewMemberVS=viewMember;
 viewMember=function(id){
   baseViewMemberVS.apply(this,arguments);
   let m=members.find(x=>x.id===id),root=document.getElementById('modalRoot'),ancla=root&&root.querySelector('.eyebrow-line');
-  if(m&&ancla)ancla.insertAdjacentHTML('beforebegin',vsVista(m));
+  if(m&&ancla)ancla.insertAdjacentHTML('beforebegin',m.virtualPastor?vsVistaPastor(m):vsVista(m));
 };
 
 /* ---------- Miembros: traslado entre iglesias y libro de movimientos ---------- */
@@ -2796,7 +2798,7 @@ viewMember=function(id){
    baja_traslado_aic en la iglesia de origen e ingreso_traslado_aic en la iglesia destino. */
 const movimientos=[];
 PERSIST_VARS.push('movimientos');
-function movPuedeTrasladar(){return role==='pastor'||role==='presbitero'}
+function movPuedeTrasladar(){return !session&&(role==='pastor'||role==='presbitero')}
 function trasladoDialogo(id){
   let m=members.find(x=>x.id===id);
   if(!m||!movPuedeTrasladar()||(role==='pastor'&&m.church!==HOME_CHURCH))return;
@@ -2830,7 +2832,7 @@ let baseViewMemberMov=viewMember;
 viewMember=function(id){
   baseViewMemberMov.apply(this,arguments);
   let m=members.find(x=>x.id===id),cerrar=document.getElementById('closeInfo');
-  if(m&&cerrar&&movPuedeTrasladar()&&!(role==='pastor'&&m.church!==HOME_CHURCH))
+  if(m&&cerrar&&movPuedeTrasladar()&&!m.virtualPastor&&!(role==='pastor'&&m.church!==HOME_CHURCH))
     cerrar.insertAdjacentHTML('beforebegin',`<button type="button" class="secondary" data-it7="transferMember|${reportEsc(m.id)}">⇄ ${L('Trasladar','Transfer')}</button>`);
 };
 function movVisibles(){
@@ -2896,7 +2898,7 @@ let baseViewMemberBaja=viewMember;
 viewMember=function(id){
   baseViewMemberBaja.apply(this,arguments);
   let m=members.find(x=>x.id===id),cerrar=document.getElementById('closeInfo');
-  if(m&&cerrar&&movPuedeTrasladar()&&!(role==='pastor'&&m.church!==HOME_CHURCH))
+  if(m&&cerrar&&movPuedeTrasladar()&&!m.virtualPastor&&!(role==='pastor'&&m.church!==HOME_CHURCH))
     cerrar.insertAdjacentHTML('beforebegin',`<button type="button" class="secondary" data-it7="bajaMember|${reportEsc(m.id)}">⊖ ${L('Dar de baja','Remove')}</button>`);
 };
 let perdidosFiltro='';
@@ -3001,7 +3003,8 @@ async function syncEncolar(op){
   if(it.tipo==='insert'){it.id=it.id||syncUuid();it.datos=Object.assign({},it.datos,{id:it.id})}
   if(it.tipo==='update'&&act&&act.fila){
     let cambios={};
-    Object.keys(it.datos||{}).forEach(k=>{if(JSON.stringify(it.datos[k])!==JSON.stringify(act.fila[k]))cambios[k]=it.datos[k]});
+    const norm=v=>JSON.stringify(v==null?null:v);
+    Object.keys(it.datos||{}).forEach(k=>{if(norm(it.datos[k])!==norm(act.fila[k]))cambios[k]=it.datos[k]});
     if(!Object.keys(cambios).length)return null;
     it.datos=cambios;
   }
@@ -3020,7 +3023,8 @@ function syncLlamar(it,tok){
 }
 function syncMensaje(r){
   let d=(r&&r.data)||{},c=String(d.code||''),m=String(d.message||'');
-  if(c==='23505')return L('Ya existe un registro con esos datos (por ejemplo, la misma cédula).','A record with that data already exists (for example, the same ID number).');
+  if(c==='23505'&&/cedula/i.test(m+String(d.details||'')))return L('Esa cédula ya está registrada.','That ID number is already registered.');
+  if(c==='23505')return L('Ya existe un registro con esos datos.','A record with that data already exists.');
   if(c==='23514')return L('Algún dato no cumple las reglas (revisa las fechas y las opciones).','Some data does not meet the rules (check dates and options).');
   if(c==='23502')return L('Falta un dato obligatorio.','A required field is missing.');
   if(c==='23503')return L('Depende de un registro que no existe.','It depends on a record that does not exist.');
@@ -3109,7 +3113,50 @@ async function syncDescargar(){
     }
     if(desde)await syncPut('meta',{k:'ultima|'+t,v:desde});
   }
+  /* Lo que la cuenta dejó de poder ver (por ejemplo, una iglesia que ya no tiene asignada) no llega como cambio:
+     cada cierto tiempo, o cuando cambian las iglesias de la cuenta, se compara con la lista de lo visible y se retira lo que sobra. */
+  let rec=await syncGet('meta','reconciliado');
+  if(syncForzarReconciliar||!rec||Date.now()-rec.v>300000){
+    for(let t of SYNC_TABLAS){
+      let tok=await sbToken();if(!tok)return {ok:false,motivo:'sesion'};
+      let ok=await syncReconciliarTabla(t,tok);
+      if(!ok)return {ok:false,motivo:'servidor',tabla:t};
+    }
+    await syncPut('meta',{k:'reconciliado',v:Date.now()});
+    syncForzarReconciliar=false;
+  }
   return {ok:true};
+}
+let syncForzarReconciliar=false;
+async function syncReconciliarTabla(t,tok){
+  let ids=new Set(),ultimo='';
+  for(;;){
+    let r=await sbFetch('/rest/v1/'+t+'?select=id&order=id.asc&limit=1000'+(ultimo?'&id=gt.'+encodeURIComponent(ultimo):''),{token:tok});
+    if(!r.ok)return false;
+    let filas=Array.isArray(r.data)?r.data:[];
+    filas.forEach(f=>ids.add(f.id));
+    if(filas.length<1000)break;
+    ultimo=filas[filas.length-1].id;
+  }
+  let pend=new Set((await syncAll('cola')).filter(x=>x.estado==='pendiente'&&x.tabla===t).map(x=>x.id));
+  let locales=await syncOp('datos','readonly',o=>o.index('tabla').getAll(t));
+  for(let f of locales){if(!ids.has(f.id)&&!pend.has(f.id)&&!f.local)await syncDel('datos',f.k)}
+  return true;
+}
+/* El perfil de la cuenta (roles e iglesias) puede cambiar en la nube mientras la sesión sigue abierta */
+async function syncPerfil(){
+  if(!session||!session.perfil)return false;
+  let tok=await sbToken();if(!tok)return false;
+  let r=await sbFetch('/rest/v1/perfiles?select=roles,iglesias,activo&id=eq.'+encodeURIComponent(session.perfil.id),{token:tok});
+  let f=r.ok&&Array.isArray(r.data)?r.data[0]:null;if(!f)return false;
+  let cambio=false;
+  if(JSON.stringify(f.iglesias||[])!==JSON.stringify(session.perfil.iglesias||[])){session.perfil.iglesias=f.iglesias||[];cambio=true;syncForzarReconciliar=true}
+  if(JSON.stringify(f.roles||[])!==JSON.stringify(session.perfil.roles||[])){
+    session.perfil.roles=f.roles||session.perfil.roles;cambio=true;
+    notify(L('Tus roles cambiaron. Cierra sesión y vuelve a ingresar para verlos.','Your roles changed. Sign out and back in to see them.'));
+  }
+  if(cambio)saveSession();
+  return cambio;
 }
 async function syncAhora(){
   if(!session||syncEstado.enCurso)return syncEstado;
@@ -3315,6 +3362,11 @@ let baseSyncAhoraRed=syncAhora;
 syncAhora=async function(){
   let r=await baseSyncAhoraRed.apply(this,arguments);
   if(session){if(syncEstado.error==='sin_conexion')syncRedActualizar(false);else if(!syncEstado.error)syncRedActualizar(true)}
+  if(session&&!syncEstado.error&&!syncEstado.enCurso){
+    try{
+      if(await syncPerfil()){await syncAhora();await churchRealActualizar(true);renderNav();renderPage()}
+    }catch(e){}
+  }
   return r;
 };
 
@@ -3323,7 +3375,7 @@ syncAhora=async function(){
    Con la demostración (sin sesión) todo sigue como antes. Los datos extra (municipio, barrio, inmueble...) viven en churchExtra. */
 function churchFirst(){return churches.find(c=>c[0]===HOME_CHURCH)||churches[0]||['','','','0']}
 const churchExtra=new Map();
-let churchesDemoSnap=null,churchRealSig='';
+let churchesDemoSnap=null,pastorsDemoSnap=null,churchRealSig='';
 function churchResumen(f){
   let a=[f.direccion,f.barrio].filter(Boolean).join(', ');
   return a+(f.municipio?(a?' · ':'')+f.municipio:'');
@@ -3332,39 +3384,49 @@ async function churchRealRefrescar(forzar){
   if(!session)return false;
   try{await syncAbrir(session.perfil.id)}catch(e){return false}
   let ig=(await syncLeer('iglesias')).filter(f=>!f.eliminado_en),pas=await syncLeer('pastores');
+  pas=pas.filter(p=>!p.eliminado_en);
+  let entM=await syncLeerEntradas('miembros');
   let pnom=new Map(pas.map(p=>[p.id,composeName(p.titulo,p.nombre)]));
-  let sig=JSON.stringify([ig.map(f=>[f.id,f.nombre,f.direccion,f.municipio,f.barrio,f.propiedad_aic,f.valor_propiedad,f.en_arriendo,f.pastor_id]),[...pnom],session.perfil.iglesias||[],role]);
+  let sig=JSON.stringify([ig.map(f=>[f.id,f.nombre,f.direccion,f.municipio,f.barrio,f.propiedad_aic,f.valor_propiedad,f.en_arriendo,f.pastor_id]),pas.map(p=>[p.id,p.cedula,p.titulo,p.nombre,p.telefono,p.correo,p.direccion,p.estudios,p.sexo,p.fecha_nacimiento,p.fecha_bautismo,p.iglesia_membresia_id,p.estado_civil,p.asociacion,p.fecha_ingreso,p.fecha_bautismo_espiritu,p.fecha_profesion_fe,p.fecha_dedicacion,p.autorizacion_datos]),session.perfil.iglesias||[],role,entM.map(e=>e.local?JSON.stringify(e.fila):e.id+'|'+(e.fila.actualizado_en||'')).join(',')]);
   if(!forzar&&churchesDemoSnap&&sig===churchRealSig)return false;
   churchRealSig=sig;
   if(!churchesDemoSnap)churchesDemoSnap=JSON.parse(JSON.stringify(churches));
+  if(!pastorsDemoSnap)pastorsDemoSnap=JSON.parse(JSON.stringify(pastorsList));
   churchExtra.clear();
   ig.sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
   churches.length=0;
   ig.forEach(f=>{churchExtra.set(f.nombre,f);churches.push([f.nombre,churchResumen(f),(f.pastor_id&&pnom.get(f.pastor_id))||'Por asignar','0'])});
+  pastorsList.length=0;
+  pas.sort((a,b)=>composeName(a.titulo,a.nombre).localeCompare(composeName(b.titulo,b.nombre),'es')).forEach(p=>pastorsList.push({id:p.id,title:p.titulo||'',baseName:p.nombre,name:composeName(p.titulo,p.nombre),idNumber:p.cedula,phone:p.telefono||'',email:p.correo||'',address:p.direccion||'',studies:Array.isArray(p.estudios)?p.estudios:[],sexo:p.sexo||'',fechaNac:p.fecha_nacimiento||'',fechaBau:p.fecha_bautismo||'',membresiaId:p.iglesia_membresia_id||null,civil:p.estado_civil||'',assoc:p.asociacion||'',fechaIng:p.fecha_ingreso||'',fechaEsp:p.fecha_bautismo_espiritu||'',fechaProf:p.fecha_profesion_fe||'',fechaDed:p.fecha_dedicacion||'',autoriz:!!p.autorizacion_datos}));
   if(role==='pastor'){
     let mias=(session.perfil.iglesias||[]).filter(n=>churches.some(c=>c[0]===n));
     if(!mias.includes(HOME_CHURCH))HOME_CHURCH=mias[0]||'';
   }else if(!churches.some(c=>c[0]===HOME_CHURCH))HOME_CHURCH=(churches[0]||[''])[0];
+  miembrosRealesArmar(entM,ig);
+  pastorMiembrosVirtuales();
   try{syncChurchCounts()}catch(e){}
   return true;
 }
 function churchRealLimpiar(){
   if(!churchesDemoSnap)return;
   churches.length=0;churchesDemoSnap.forEach(c=>churches.push(c));
-  churchesDemoSnap=null;churchRealSig='';churchExtra.clear();
+  if(pastorsDemoSnap){pastorsList.length=0;pastorsDemoSnap.forEach(p=>pastorsList.push(p))}
+  churchesDemoSnap=null;pastorsDemoSnap=null;churchRealSig='';churchExtra.clear();
   HOME_CHURCH=(churches[0]||[''])[0];
+  pastorMiembrosVirtuales();
 }
 let baseClearSessionIg=clearSession;
-clearSession=function(){baseClearSessionIg.apply(this,arguments);churchRealLimpiar()};
+clearSession=function(){baseClearSessionIg.apply(this,arguments);realEstadoSalir();churchRealLimpiar()};
 let churchRefTimer=null;
 async function churchRealActualizar(forzar){
   let cambio=await churchRealRefrescar(forzar);
+  churchTopPintar();
   if(cambio&&!document.querySelector('#modalRoot .modal')&&['churches','dashboard','members','secretary'].includes(page))renderPage();
   return cambio;
 }
 window.addEventListener('aic-sync',()=>{clearTimeout(churchRefTimer);churchRefTimer=setTimeout(()=>{churchRealActualizar(false)},250)});
 let baseEnterAppIg=enterApp;
-enterApp=function(){baseEnterAppIg.apply(this,arguments);setTimeout(()=>{churchRealActualizar(true)},50)};
+enterApp=function(){realEstadoEntrar();baseEnterAppIg.apply(this,arguments);setTimeout(()=>{churchRealActualizar(true)},50)};
 /* Renombrar una iglesia: lo que la app guarda por nombre se actualiza en el celular */
 function churchRenombrarLocal(old,name){
   if(financeLedgers[old]){financeLedgers[name]=financeLedgers[old];delete financeLedgers[old];financeLedgers[name].church=name}
@@ -3426,4 +3488,320 @@ churchDetailStats=function(c){
   if(!f)return base;
   let inm=f.propiedad_aic?L('Propiedad de AIC','AIC property'):(f.en_arriendo?L('En arriendo','Rented'):L('No indicado','Not specified'));
   return base.concat([['⌖',L('Ubicación','Location'),f.municipio||'—',f.barrio||''],['⌂',L('Inmueble','Property'),inm,f.propiedad_aic&&f.valor_propiedad!=null?money(f.valor_propiedad):'']]);
+};
+
+/* ===================== 2c-3: Pastores conectados (copia local + cola de cambios) ===================== */
+/* Con una cuenta real, pastorsList sale de la copia local de la tabla pastores (la arma churchRealRefrescar). */
+let baseSyncPastorsReal=syncPastors;
+syncPastors=function(){if(session)return;return baseSyncPastorsReal.apply(this,arguments)};
+/* Editan el presbítero (y su respaldo) y el secretario; crean solo el presbítero y su respaldo (así está en la base) */
+function pastorPuedeCrear(){return role==='presbitero'||rolesOfSession().some(r=>r==='presbitero'||r==='respaldo')}
+let basePastorsPageReal=pastorsPage;
+pastorsPage=function(){
+  let h=basePastorsPageReal.apply(this,arguments);
+  if(session&&!pastorPuedeCrear())h=h.replace(/<button class="primary" data-it7="newPastor">[^<]*<\/button>/,'');
+  return h;
+};
+let baseNewPastorDialogReal=newPastorDialog;
+newPastorDialog=function(){
+  if(session){if(pastorPuedeCrear())pastorDialogo();else notify(L('Solo el presbítero o su respaldo pueden agregar pastores.','Only the presbyter or backup can add pastors.'));return}
+  return baseNewPastorDialogReal.apply(this,arguments);
+};
+let baseEditPastorDialogReal=editPastorDialog;
+editPastorDialog=function(id){
+  if(session&&canManagePastors()){pastorDialogo(id);return}
+  return baseEditPastorDialogReal.apply(this,arguments);
+};
+async function pastorDialogo(id){
+  if(!session||!canManagePastors())return;
+  await syncAbrir(session.perfil.id);
+  let p=id?pastorsList.find(x=>x.id===id):null;
+  if(id&&!p)return;
+  let nuevo=!p,d=p||{},mias=p?churches.filter(c=>c[2]===p.name):[],v=x=>reportEsc(x==null?'':x),hoy=vsHoy();
+  let miasIds=mias.map(c=>({n:c[0],id:(churchExtra.get(c[0])||{}).id})).filter(x=>x.id);
+  let campoMembresia=miasIds.length>=2?`<div class="field"><label>${L('Iglesia donde cuenta en el informe general','Church where counted in the general report')}</label><select name="membresia">${miasIds.map(x=>`<option value="${reportEsc(x.id)}" ${x.id===d.membresiaId?'selected':''}>${reportEsc(x.n)}</option>`).join('')}</select><small class="muted">${L('Es miembro de todas sus iglesias; en el informe general se cuenta una sola vez.','He is a member of all his churches; the general report counts him once.')}</small></div>`:'';
+  $('#modalRoot').innerHTML=`<div class="modal-backdrop"><form class="modal" id="modalForm"><h2>${nuevo?t('newPastor'):L('Datos del pastor','Pastor data')}</h2><p>${nuevo?L('Después puedes asignarlo a una iglesia desde la edición de la iglesia.','You can assign him to a church later from the church edit screen.'):reportEsc(churchOfPastor(p.name)||L('Sin iglesia asignada','No church assigned'))}</p>
+    <div class="modal-grid">${titleField(d.title||'',true)}<div class="field"><label>${t('name')} *</label><input name="nombre" maxlength="120" value="${v(d.baseName)}"></div><div class="field"><label>${L('Cédula','ID number')} *</label><input name="cedula" maxlength="20" value="${v(d.idNumber)}"></div><div class="field"><label>${L('Sexo','Sex')} *</label><select name="sexo"><option value="">${L('Selecciona','Select')}</option><option value="Masculino" ${d.sexo==='Masculino'?'selected':''}>${L('Masculino','Male')}</option><option value="Femenino" ${d.sexo==='Femenino'?'selected':''}>${L('Femenino','Female')}</option></select></div><div class="field"><label>${t('civil')} *</label><select name="civil"><option value="">${L('Selecciona','Select')}</option>${['Soltero','Casado','Unión libre','No aplica'].map(x=>`<option ${d.civil===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="field"><label>${L('Asociación','Association')} *</label><select name="assoc"><option value="">${L('Selecciona','Select')}</option>${assocList().map(a=>`<option value="${a[0]}" ${d.assoc===a[0]?'selected':''}>${a[0]} · ${a[1]}</option>`).join('')}</select></div><div class="field"><label>${L('Fecha de nacimiento','Date of birth')}</label><input type="date" name="nacimiento" max="${hoy}" value="${v(d.fechaNac)}"></div><div class="field"><label>${L('Fecha de bautismo','Baptism date')}</label><input type="date" name="bautismo" max="${hoy}" value="${v(d.fechaBau)}"></div>${vsCampoFecha('vs_ingreso',L('Fecha de ingreso','Membership date'),d.fechaIng)}${vsCampoFecha('vs_bautismo_espiritu',L('Bautismo del Espíritu Santo','Baptism of the Holy Spirit'),d.fechaEsp)}${vsCampoFecha('vs_profesion',L('Profesión de fe','Profession of faith'),d.fechaProf)}${vsCampoFecha('vs_dedicacion',L('Dedicación','Dedication'),d.fechaDed)}<div class="field"><label>${L('Teléfono','Phone')}</label><input name="telefono" type="tel" value="${v(d.phone)}"></div><div class="field"><label>${L('Correo electrónico','Email')}</label><input name="correo" type="email" value="${v(d.email)}"></div></div>
+    <div class="field"><label>${L('Dirección','Address')}</label><input name="direccion" value="${v(d.address)}"></div>${campoMembresia}${studiesField(d.studies)}${d.autoriz?'':`<div class="aviso-auth"><label class="aviso-check"><input type="checkbox" name="autorizacion_datos" value="true"> ${AVISO_AUTORIZACION()}</label><button type="button" class="secondary aviso-link" id="avisoVer">${L('Ver aviso de privacidad','View privacy notice')}</button></div>`}
+    <div class="modal-actions"><button type="button" class="secondary" id="cancelModal">${t('cancel')}</button><button class="primary">${t('save')}</button></div></form></div>`;
+  $('#cancelModal').onclick=()=>{$('#modalRoot').innerHTML=''};
+  let form=$('#modalForm');
+  let av=form.querySelector('#avisoVer');if(av)av.onclick=()=>showAviso({});
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    let q=n=>{let el=form.querySelector('[name='+n+']');return el?String(el.value||'').trim():''};
+    let titulo=q('title'),base=q('nombre'),cedula=cleanId(q('cedula')),sexo=q('sexo'),nac=q('nacimiento'),bau=q('bautismo');
+    if(!titulo){notify(L('Selecciona el título del pastor','Select the pastor’s title'));return}
+    if(!base){notify(L('Escribe el nombre del pastor.','Enter the pastor’s name.'));return}
+    if(!cedula||!/^[A-Za-z0-9]+$/.test(cedula)){notify(L('Escribe la cédula (solo letras y números, sin puntos).','Enter the ID number (letters and numbers only).'));return}
+    if(!sexo){notify(L('Selecciona el sexo.','Select the sex.'));return}
+    if(!q('civil')||!q('assoc')){notify(L('Completa el estado civil y la asociación.','Complete marital status and association.'));return}
+    let chkAut=form.querySelector('[name=autorizacion_datos]');
+    if(chkAut&&!chkAut.checked){notify(L('Marca la autorización de tratamiento de datos.','Check the data processing authorization.'));return}
+    if(nac>hoy||bau>hoy||['vs_ingreso','vs_bautismo_espiritu','vs_profesion','vs_dedicacion'].some(n=>q(n)>hoy)){notify(L('Las fechas no pueden ser futuras.','Dates cannot be in the future.'));return}
+    if(nac&&bau&&bau<nac){notify(L('El bautismo no puede ser anterior al nacimiento.','The baptism cannot be before the birth date.'));return}
+    let name=composeName(titulo,base);
+    if(pastorsList.some(x=>x.id!==(p&&p.id)&&x.idNumber.toLowerCase()===cedula.toLowerCase())){notify(L('Ya existe un pastor con esa cédula.','A pastor with that ID number already exists.'));return}
+    if(members.some(x=>!x.virtualPastor&&String(x.id).toLowerCase()===cedula.toLowerCase())){notify(L('Esa cédula ya está registrada como miembro de una iglesia.','That ID number is already registered as a church member.'));return}
+    if(pastorsList.some(x=>x.id!==(p&&p.id)&&x.name.toLowerCase()===name.toLowerCase())){notify(L('Ya existe un pastor con ese nombre','A pastor with that name already exists'));return}
+    let datos={cedula,titulo,nombre:base,telefono:q('telefono')||null,correo:q('correo')||null,direccion:q('direccion')||null,sexo,estado_civil:q('civil'),asociacion:q('assoc'),fecha_nacimiento:nac||null,fecha_bautismo:bau||null,fecha_ingreso:q('vs_ingreso')||null,fecha_bautismo_espiritu:q('vs_bautismo_espiritu')||null,fecha_profesion_fe:q('vs_profesion')||null,fecha_dedicacion:q('vs_dedicacion')||null,estudios:readStudies(form)};
+    if(chkAut&&chkAut.checked){datos.autorizacion_datos=true;datos.autorizacion_fecha=hoy}
+    let mem=q('membresia');if(mem&&!nuevo)datos.iglesia_membresia_id=mem;
+    $('#modalRoot').innerHTML='';
+    try{
+      if(nuevo)await syncEncolar({tipo:'insert',tabla:'pastores',datos});
+      else{
+        let old=p.name;
+        await syncEncolar({tipo:'update',tabla:'pastores',id:p.id,datos});
+        if(old!==name){
+          subjectTeachers.forEach(a=>{if(a.teacher===old)a.teacher=name});
+          itaicCourses.forEach(x=>{if(x.teacher===old)x.teacher=name});
+          itaicEnrollmentRequests.forEach(r=>{if(r.pastor===old)r.pastor=name});
+          try{syncTA()}catch(err){}
+        }
+      }
+    }catch(err){notify(L('No se pudo guardar: ','Could not save: ')+((err&&err.message)||err));return}
+    notify(nuevo?L('Pastor agregado ✓','Pastor added ✓'):L('Pastor actualizado ✓','Pastor updated ✓'));
+    await churchRealActualizar(true);renderPage();
+    if(!syncSinRed())syncAhora();
+  };
+}
+
+/* ===================== 2c-4: Pastor con varias iglesias ===================== */
+/* El pastor es miembro de todas sus iglesias: aparece como miembro en la lista de cada una y suma en su total.
+   El informe general lo cuenta una sola vez, en la iglesia donde cuenta (cuentaGeneral). Son filas virtuales que se arman
+   desde la tabla pastores (la cédula del miembro es única en la base): no se editan, no se guardan en el celular y no se envían. */
+function pastorEdad(iso){
+  if(!iso)return '';
+  let n=new Date(iso+'T00:00:00'),h=new Date(),e=h.getFullYear()-n.getFullYear();
+  if(h.getMonth()<n.getMonth()||(h.getMonth()===n.getMonth()&&h.getDate()<n.getDate()))e--;
+  return e>=0?e:'';
+}
+function pastorMiembrosVirtuales(){
+  for(let i=members.length-1;i>=0;i--)if(members[i].virtualPastor)members.splice(i,1);
+  if(!session)return;
+  pastorsList.forEach(p=>{
+    let mias=churches.filter(c=>c[2]===p.name&&churchExtra.has(c[0]));
+    if(!mias.length||!p.idNumber)return;
+    let cuenta=(mias.find(c=>churchExtra.get(c[0]).id===p.membresiaId)||mias[0])[0],otras=0;
+    mias.forEach(c=>{
+      let es=c[0]===cuenta;
+      members.push({id:es?p.idNumber:p.idNumber+'-'+(++otras+1),cedula:p.idNumber,name:p.name,rawName:p.baseName,title:p.title,church:c[0],age:pastorEdad(p.fechaNac),sex:p.sexo||'',civil:p.civil||'',baptized:!!p.fechaBau,assoc:p.assoc||'',virtualPastor:true,pastorId:p.id,cuentaGeneral:es,fecha_bautismo:p.fechaBau||'',fecha_nacimiento:p.fechaNac||'',fecha_ingreso:p.fechaIng||'',fecha_bautismo_espiritu:p.fechaEsp||'',fecha_profesion_fe:p.fechaProf||'',fecha_dedicacion:p.fechaDed||''});
+    });
+  });
+}
+function vsVistaPastor(m){
+  let row=(k,v)=>`<div class="info-row"><span>${k}</span><b>${reportEsc(v||'—')}</b></div>`;
+  return `<div class="eyebrow-line" style="margin:14px 0 6px">${L('PASTOR DE LA IGLESIA','CHURCH PASTOR')}</div>${row(L('Título','Title'),m.title)}${row(t('civil'),m.civil)}${row(L('Asociación','Association'),m.assoc?assocLabel(m.assoc):'')}${row(L('Fecha de ingreso','Membership date'),m.fecha_ingreso?vsFecha(m.fecha_ingreso):'')}${row(L('Fecha de bautismo','Baptism date'),m.fecha_bautismo?vsFecha(m.fecha_bautismo):'')}${row(L('Fecha de nacimiento','Date of birth'),m.fecha_nacimiento?vsFecha(m.fecha_nacimiento):'')}<p class="muted" style="font-size:12px">${L('Es miembro de todas las iglesias que pastorea. Sus datos se editan en Pastores. En el informe general se cuenta una sola vez'+(m.cuentaGeneral?' (en esta iglesia).':'.'),'He is a member of every church he pastors. His data is edited under Pastors. The general report counts him once'+(m.cuentaGeneral?' (in this church).':'.'))}</p>`;
+}
+/* Selector de iglesia en la barra superior (el del menú lateral sigue funcionando) */
+function churchElegir(name){
+  if(role!=='pastor'||!pastorChurches().some(c=>c[0]===name)||name===HOME_CHURCH)return;
+  HOME_CHURCH=name;filter='';selectedCourseId=null;
+  let sb=document.getElementById('sidebar');if(sb)sb.classList.remove('open');
+  renderNav();renderPage();notify(`${L('Iglesia activa','Active church')}: ${name}`);
+}
+function churchTopPintar(){
+  let top=document.querySelector('.top-actions');if(!top)return;
+  let sel=document.getElementById('churchTop'),lista=(role==='pastor'&&session)?pastorChurches():[];
+  if(lista.length<2){if(sel)sel.remove();return}
+  if(!sel){
+    top.insertAdjacentHTML('afterbegin','<select id="churchTop" class="church-top"></select>');
+    sel=document.getElementById('churchTop');sel.setAttribute('aria-label',L('Iglesia activa','Active church'));
+    sel.onchange=()=>churchElegir(sel.value);
+  }
+  sel.innerHTML=lista.map(c=>`<option value="${reportEsc(c[0])}" ${c[0]===HOME_CHURCH?'selected':''}>${reportEsc(c[0])}</option>`).join('');
+}
+let baseRenderNavTop=renderNav;
+renderNav=function(){baseRenderNavTop.apply(this,arguments);churchTopPintar()};
+
+/* ===================== 2c-5: paneles con datos reales ===================== */
+/* Totales del circuito (presbítero, secretario, informes generales): cada persona una sola vez.
+   El pastor con varias iglesias solo cuenta en la iglesia donde cuenta (cuentaGeneral). */
+function circuitMembers(){return members.filter(m=>!m.virtualPastor||m.cuentaGeneral)}
+
+/* ===================== Cuentas reales: datos propios, sin ejemplos ===================== */
+/* La demostración (sin sesión) conserva sus datos de ejemplo. Una cuenta real empieza vacía y guarda lo que va
+   ingresando en su propio espacio del celular; al cerrar sesión se conserva y vuelve la demostración tal como estaba. */
+const REAL_VACIAS={members:()=>[],miembrosPerdidos:()=>[],movimientos:()=>[],financeLedgers:()=>({}),financeClosures:()=>({}),itaicCourses:()=>[],itaicPayments:()=>[],itaicEnrollmentRequests:()=>[],subjectTeachers:()=>[],courseAssessments:()=>({}),circuitState:()=>({seen:[]}),itaicCampuses:()=>[]};
+const REAL_VARS=Object.keys(REAL_VACIAS).concat(['itaicSubjects','itaicSettings','localAgeRanges']);
+let realActivo=null,demoEstadoSnap=null;
+function realAplicar(n,val){
+  let cur=eval(n);
+  if(Array.isArray(cur)){cur.length=0;(val||[]).forEach(x=>cur.push(x))}
+  else{Object.keys(cur).forEach(k=>delete cur[k]);Object.assign(cur,val||{})}
+}
+function realEstadoGuardar(){
+  if(!realActivo)return;
+  try{
+    let o={};REAL_VARS.forEach(n=>{if(n==='members'||n==='miembrosPerdidos'||n==='movimientos')return;o[n]=eval(n)});
+    localStorage.setItem('aic-real-'+realActivo,JSON.stringify({v:1,data:o}));
+  }catch(e){}
+}
+function realEstadoEntrar(){
+  if(!session||!session.perfil)return;
+  if(realActivo===session.perfil.id)return;
+  if(realActivo)realEstadoSalir();
+  persistBlocked=true;
+  try{
+    demoEstadoSnap={};REAL_VARS.forEach(n=>{demoEstadoSnap[n]=JSON.parse(JSON.stringify(eval(n)))});
+    let saved=null;try{saved=JSON.parse(localStorage.getItem('aic-real-'+session.perfil.id)).data}catch(e){}
+    REAL_VARS.forEach(n=>{
+      if(saved&&n in saved)realAplicar(n,saved[n]);
+      else if(REAL_VACIAS[n])realAplicar(n,REAL_VACIAS[n]());
+    });
+    realActivo=session.perfil.id;
+  }finally{persistBlocked=false}
+}
+function realEstadoSalir(){
+  if(!realActivo||!demoEstadoSnap)return;
+  persistBlocked=true;
+  try{
+    realEstadoGuardar();
+    REAL_VARS.forEach(n=>realAplicar(n,demoEstadoSnap[n]));
+  }finally{persistBlocked=false}
+  realActivo=null;demoEstadoSnap=null;
+}
+
+/* ===================== Un pastor sin iglesias asignadas no puede registrar datos ===================== */
+function pastorSinIglesia(){return !!session&&role==='pastor'&&!HOME_CHURCH}
+function avisoSinIglesia(){
+  return `<section class="panel" style="text-align:center;padding:32px 20px"><h2>${L('Aún no tienes iglesias asignadas','You have no churches assigned yet')}</h2><p class="muted" style="max-width:420px;margin:10px auto 18px">${L('El presbítero debe asignarte una iglesia desde Iglesias. Mientras tanto no puedes registrar miembros ni finanzas. Cuando te la asigne, aparecerá aquí automáticamente.','The presbyter must assign you a church from Churches. Until then you cannot record members or finances. When assigned, it will appear here automatically.')}</p><button type="button" class="primary" id="sinIglSync">${L('Revisar ahora','Check now')}</button></section>`;
+}
+let baseRenderPageSinIgl=renderPage;
+renderPage=function(){
+  baseRenderPageSinIgl.apply(this,arguments);
+  if(!pastorSinIglesia())return;
+  let c=document.getElementById('content');if(!c)return;
+  c.innerHTML=avisoSinIglesia();
+  let b=document.getElementById('sinIglSync');if(b)b.onclick=()=>{syncAhora()};
+};
+let baseOpenModalSinIgl=openModal;
+openModal=function(type){
+  if(pastorSinIglesia()){notify(L('No tienes iglesias asignadas. Pídele al presbítero que te asigne una.','You have no churches assigned. Ask the presbyter to assign one.'));return}
+  return baseOpenModalSinIgl.apply(this,arguments);
+};
+
+/* ===================== 2d-1: Miembros conectados (copia local + cola de cambios) ===================== */
+/* Con una cuenta real, members y miembrosPerdidos se arman desde la copia local de la tabla miembros
+   (más las filas virtuales del pastor). Registrar y editar lo hace solo el pastor de la iglesia. */
+async function syncLeerEntradas(tabla){
+  try{await syncAbrir(session.perfil.id)}catch(e){return []}
+  let a=await syncOp('datos','readonly',o=>o.index('tabla').getAll(tabla));
+  return a.map(x=>({id:x.id,fila:x.fila,local:!!x.local}));
+}
+function miembroDesdeFila(f,iglesia,local){
+  let edad=f.fecha_nacimiento?pastorEdad(f.fecha_nacimiento):(f.edad_aprox==null?'':f.edad_aprox);
+  return {id:f.cedula,dbId:f.id,name:f.nombre,age:edad,sex:f.sexo,civil:f.estado_civil,baptized:!!f.bautizado,assoc:f.asociacion,church:iglesia,title:f.titulo||'',studies:Array.isArray(f.estudios)?f.estudios:[],
+    estado_membresia:f.estado_membresia||'activo',estado_desde:f.estado_desde||'',historial_estados:Array.isArray(f.historial_estados)?f.historial_estados:[],
+    fecha_ingreso:f.fecha_ingreso||'',fecha_nacimiento:f.fecha_nacimiento||'',edad_aprox:f.edad_aprox==null?'':f.edad_aprox,fecha_bautismo:f.fecha_bautismo||'',fecha_bautismo_espiritu:f.fecha_bautismo_espiritu||'',fecha_profesion_fe:f.fecha_profesion_fe||'',fecha_dedicacion:f.fecha_dedicacion||'',
+    tipo_ingreso:f.tipo_ingreso||'',autorizacion_datos:!!f.autorizacion_datos,autorizacion_fecha:f.autorizacion_fecha||'',autorizacion_acudiente:f.autorizacion_acudiente||'',
+    fecha_baja:f.fecha_baja||'',motivo_baja:f.motivo_baja||'',baja_nota:f.baja_nota||'',mision_destino:f.baja_destino||'',pendiente:!!local};
+}
+function miembrosRealesArmar(entradas,iglesias){
+  let nom=new Map(iglesias.map(f=>[f.id,f.nombre]));
+  members.length=0;miembrosPerdidos.length=0;
+  entradas.filter(e=>!e.fila.eliminado_en&&nom.has(e.fila.iglesia_id)).map(e=>miembroDesdeFila(e.fila,nom.get(e.fila.iglesia_id),e.local))
+    .sort((a,b)=>String(a.name).localeCompare(String(b.name),'es'))
+    .forEach(m=>{if(m.fecha_baja)miembrosPerdidos.push(m);else members.push(m)});
+}
+const MIEMBRO_INGRESOS=[['conversion','Conversión (nuevo creyente)','Conversion (new believer)'],['traslado_otra_mision','Traslado de otra misión','Transfer from another mission'],['inicial','Ya era miembro (registro inicial)','Already a member (initial record)']];
+let baseOpenModalMiem=openModal;
+openModal=function(type){
+  if(type==='member'&&session){
+    if(role!=='pastor'){notify(L('Solo el pastor de la iglesia registra miembros.','Only the church pastor registers members.'));return}
+    if(pastorSinIglesia()){notify(L('No tienes iglesias asignadas. Pídele al presbítero que te asigne una.','You have no churches assigned. Ask the presbyter to assign one.'));return}
+    miembroDialogo();return;
+  }
+  return baseOpenModalMiem.apply(this,arguments);
+};
+let baseEditMemberMiem=editMember;
+editMember=function(id){
+  if(session){
+    let m=members.find(x=>x.id===id&&!x.virtualPastor);
+    if(m&&role==='pastor'&&m.church===HOME_CHURCH)miembroDialogo(m.dbId);
+    return;
+  }
+  return baseEditMemberMiem.apply(this,arguments);
+};
+async function miembroDialogo(dbId){
+  if(!session||role!=='pastor'||pastorSinIglesia())return;
+  await syncAbrir(session.perfil.id);
+  let m=dbId?members.find(x=>x.dbId===dbId):null;
+  if(dbId&&(!m||m.church!==HOME_CHURCH))return;
+  let ext=churchExtra.get(HOME_CHURCH);if(!ext)return;
+  let nuevo=!m,d=m||{},hoy=vsHoy(),v=x=>reportEsc(x==null?'':x);
+  $('#modalRoot').innerHTML=`<div class="modal-backdrop"><form class="modal" id="modalForm"><h2>${nuevo?t('addMember'):L('Datos del miembro','Member data')}</h2><p>${reportEsc(HOME_CHURCH)}</p>
+    <div class="modal-grid">${titleField(d.title||'',false)}<div class="field"><label>${t('name')} *</label><input name="nombre" maxlength="120" value="${v(d.name)}"></div><div class="field"><label>${t('document')} *</label><input name="cedula" maxlength="20" value="${v(d.id)}"></div>
+    <div class="field"><label>${t('sex')} *</label><select name="sexo"><option value="">${L('Selecciona','Select')}</option><option value="Femenino" ${d.sex==='Femenino'?'selected':''}>${L('Femenino','Female')}</option><option value="Masculino" ${d.sex==='Masculino'?'selected':''}>${L('Masculino','Male')}</option></select></div>
+    <div class="field"><label>${t('civil')} *</label><select name="civil"><option value="">${L('Selecciona','Select')}</option>${['Soltero','Casado','Unión libre','No aplica'].map(x=>`<option ${d.civil===x?'selected':''}>${x}</option>`).join('')}</select></div>
+    <div class="field"><label>${L('Asociación','Association')} *</label><select name="assoc"><option value="">${L('Selecciona','Select')}</option>${assocList().map(a=>`<option value="${a[0]}" ${d.assoc===a[0]?'selected':''}>${a[0]} · ${a[1]}</option>`).join('')}</select></div>
+    <div class="field"><label>${L('Fecha de nacimiento','Date of birth')}</label><input type="date" name="nacimiento" max="${hoy}" min="1900-01-01" value="${v(d.fecha_nacimiento)}"></div>
+    <div class="field"><label>${L('Edad aproximada (si no sabes la fecha)','Approximate age (if the date is unknown)')}</label><input type="number" name="edad" min="0" max="120" value="${v(d.fecha_nacimiento?'':d.edad_aprox)}"></div>
+    <div class="field"><label>${t('baptism')}</label><select name="baptized"><option value="false" ${d.baptized?'':'selected'}>${t('no')}</option><option value="true" ${d.baptized?'selected':''}>${t('yes')}</option></select></div></div>
+    ${nuevo?`<div class="field"><label>${L('¿Cómo ingresó? *','How did he/she join? *')}</label><select name="ingreso"><option value="">${L('Selecciona','Select')}</option>${MIEMBRO_INGRESOS.map(x=>`<option value="${x[0]}">${L(x[1],x[2])}</option>`).join('')}</select><small class="muted">${L('Cuenta en el informe anual: conversión o traslado de otra misión. “Ya era miembro” no suma como ingreso del año.','Counts in the annual report: conversion or transfer from another mission. “Already a member” does not count as a joining this year.')}</small></div>`:`<p class="muted" style="font-size:12px">${L('Forma de ingreso','How he/she joined')}: ${reportEsc((MIEMBRO_INGRESOS.find(x=>x[0]===d.tipo_ingreso)||['','—','—'])[L(1,2)]||'—')}</p>`}
+    ${vsCampos(d,nuevo)}${studiesField(d.studies)}
+    ${nuevo?`<div class="aviso-auth"><label class="aviso-check"><input type="checkbox" name="autorizacion_datos" value="true"> ${AVISO_AUTORIZACION()}</label><div class="field" id="acudField" hidden><label>${L('Nombre del padre, madre o acudiente','Name of parent or guardian')}</label><input name="autorizacion_acudiente" maxlength="120"></div><button type="button" class="secondary aviso-link" id="avisoVer">${L('Ver aviso de privacidad','View privacy notice')}</button></div>`:''}
+    <div class="modal-actions"><button type="button" class="secondary" id="cancelModal">${t('cancel')}</button><button class="primary">${t('save')}</button></div></form></div>`;
+  $('#cancelModal').onclick=()=>{$('#modalRoot').innerHTML=''};
+  let form=$('#modalForm');vsConectar(form);
+  const q=n=>{let e=form.querySelector('[name='+n+']');return e?String(e.value||'').trim():''};
+  const edadActual=()=>q('nacimiento')?pastorEdad(q('nacimiento')):(q('edad')!==''?Number(q('edad')):'');
+  if(nuevo){
+    let acud=form.querySelector('#acudField'),upd=()=>{let e=edadActual();acud.hidden=!(e!==''&&e<18)};
+    ['nacimiento','edad'].forEach(n=>form.querySelector('[name='+n+']').addEventListener('input',upd));upd();
+    form.querySelector('#avisoVer').onclick=()=>showAviso({});
+  }
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    let nombre=q('nombre'),cedula=cleanId(q('cedula')),sexo=q('sexo'),civil=q('civil'),assoc=q('assoc'),nac=q('nacimiento'),edad=q('edad');
+    if(!nombre){notify(L('Escribe el nombre.','Enter the name.'));return}
+    if(!cedula||!/^[A-Za-z0-9]+$/.test(cedula)){notify(L('Escribe el documento (solo letras y números, sin puntos).','Enter the ID (letters and numbers only).'));return}
+    if(!sexo||!civil||!assoc){notify(L('Completa sexo, estado civil y asociación.','Complete sex, marital status and association.'));return}
+    if(!nac&&edad===''){notify(L('Indica la fecha de nacimiento o la edad aproximada.','Enter the date of birth or the approximate age.'));return}
+    if(nac&&(nac>hoy||nac<'1900-01-01')){notify(L('La fecha de nacimiento no es válida.','The date of birth is not valid.'));return}
+    if(!nac&&(Number(edad)<0||Number(edad)>120)){notify(L('La edad debe estar entre 0 y 120.','Age must be between 0 and 120.'));return}
+    if(!vsValidar(form))return;
+    if(pastorsList.some(x=>String(x.idNumber).toLowerCase()===cedula.toLowerCase())||members.some(x=>x.virtualPastor&&String(x.cedula).toLowerCase()===cedula.toLowerCase())){notify(L('Esa cédula pertenece a un pastor. Los pastores ya son miembros de sus iglesias.','That ID number belongs to a pastor. Pastors are already members of their churches.'));return}
+    let otros=members.concat(miembrosPerdidos).filter(x=>x.dbId!==(m&&m.dbId));
+    if(otros.some(x=>String(x.id).toLowerCase()===cedula.toLowerCase())){notify(L('Esa cédula ya está registrada.','That ID number is already registered.'));return}
+    let ingreso=nuevo?q('ingreso'):d.tipo_ingreso;
+    if(nuevo&&!ingreso){notify(L('Indica cómo ingresó el miembro.','Indicate how the member joined.'));return}
+    let fIng=q('vs_ingreso');
+    if(nuevo&&ingreso!=='inicial'&&!fIng){notify(L('Indica la fecha de ingreso.','Enter the joining date.'));return}
+    let menor=(nac?pastorEdad(nac):Number(edad))<18,acudiente=nuevo?q('autorizacion_acudiente'):'';
+    if(nuevo){
+      let chk=form.querySelector('[name=autorizacion_datos]');
+      if(!chk.checked){notify(L('Marca la autorización de tratamiento de datos.','Check the data processing authorization.'));return}
+      if(menor&&!acudiente){notify(L('Escribe el nombre del acudiente que autoriza.','Enter the name of the guardian who authorizes.'));return}
+    }
+    let bau=q('baptized')==='true';
+    let datos={cedula,nombre,sexo,estado_civil:civil,asociacion:assoc,titulo:q('title')||null,fecha_nacimiento:nac||null,edad_aprox:nac?null:Number(edad),bautizado:bau,fecha_bautismo:bau?(q('vs_bautismo_agua')||null):null,
+      fecha_ingreso:fIng||null,fecha_bautismo_espiritu:q('vs_bautismo_espiritu')||null,fecha_profesion_fe:q('vs_profesion')||null,fecha_dedicacion:q('vs_dedicacion')||null,estudios:readStudies(form)};
+    let est=q('vs_estado')||'activo';
+    $('#modalRoot').innerHTML='';
+    try{
+      if(nuevo){
+        Object.assign(datos,{iglesia_id:ext.id,estado_membresia:est,tipo_ingreso:ingreso==='inicial'?null:ingreso,autorizacion_datos:true,autorizacion_fecha:hoy,autorizacion_acudiente:menor?acudiente:null});
+        await syncEncolar({tipo:'insert',tabla:'miembros',datos});
+      }else{
+        if(est!==(d.estado_membresia||'activo')){datos.estado_membresia=est;datos.estado_desde=q('vs_estado_fecha')||hoy}
+        await syncEncolar({tipo:'update',tabla:'miembros',id:d.dbId,datos});
+      }
+    }catch(err){notify(L('No se pudo guardar: ','Could not save: ')+((err&&err.message)||err));return}
+    notify(nuevo?t('memberAdded'):L('Miembro actualizado ✓','Member updated ✓'));
+    await churchRealActualizar(true);renderPage();
+    if(!syncSinRed())syncAhora();
+  };
+}
+/* Aviso cuando la base rechaza un cambio, para que no pase desapercibido */
+let syncRechazosAvisados=0;
+let baseSyncAhoraRechazo=syncAhora;
+syncAhora=async function(){
+  let r=await baseSyncAhoraRechazo.apply(this,arguments);
+  if(session&&!syncEstado.enCurso){
+    if(syncEstado.rechazados>syncRechazosAvisados)notify(L('Un cambio fue rechazado por la base. Toca el indicador de sincronización para verlo.','A change was rejected by the database. Tap the sync indicator to see it.'));
+    syncRechazosAvisados=syncEstado.rechazados;
+  }
+  return r;
 };
