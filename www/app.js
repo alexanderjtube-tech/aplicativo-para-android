@@ -1061,7 +1061,7 @@ editMember=function(id){
 memberRows=function(){
   let circuit=role!=='pastor',can=role==='pastor',q=filter.toLowerCase();
   let data=scopeMembers().filter(m=>`${m.name} ${m.id}`.toLowerCase().includes(q)&&(!assocFilter||m.assoc===assocFilter)&&(!baptFilter||(baptFilter==='yes')===!!m.baptized));
-  return data.map(m=>`<tr><td><div class="person-cell"><span class="mini-avatar">${reportEsc(m.name.split(' ').map(x=>x[0]).slice(0,2).join(''))}</span><strong>${reportEsc(m.name)}</strong>${m.virtualPastor?`<span class="assoc-badge">${L('Pastor','Pastor')}</span>`:''}</div></td><td>${reportEsc(m.virtualPastor?m.cedula:m.id)}</td><td>${m.age}</td><td>${m.sex}</td><td>${m.civil}</td>${circuit?`<td>${reportEsc(m.church)}</td>`:''}<td>${m.assoc?`<span class="assoc-badge">${m.assoc}</span>`:'<span class="muted">—</span>'}</td><td><span class="status ${m.baptized?'':'pending'}">${m.baptized?t('yes'):t('no')}</span></td><td>${vsEstadoBadge(m)}</td><td><button class="inline-actions" data-it7="viewMember|${reportEsc(m.id)}" title="${L('Ver detalle','View details')}">ⓘ</button>${can&&!m.virtualPastor?`<button class="inline-actions" data-it3="editMember|${reportEsc(m.id)}" title="${L('Editar','Edit')}">✎</button>`:''}${movPuedeTrasladar()&&!m.virtualPastor?`<button class="inline-actions" data-it7="transferMember|${reportEsc(m.id)}" title="${L('Trasladar a otra iglesia','Transfer to another church')}">⇄</button>`:''}${movPuedeTrasladar()&&!m.virtualPastor?`<button class="inline-actions" data-it7="bajaMember|${reportEsc(m.id)}" title="${L('Dar de baja','Remove from membership')}">⊖</button>`:''}</td></tr>`).join('')||`<tr><td colspan="${circuit?10:9}" class="empty">${t('empty')}</td></tr>`;
+  return data.map(m=>`<tr><td><div class="person-cell"><span class="mini-avatar">${reportEsc(m.name.split(' ').map(x=>x[0]).slice(0,2).join(''))}</span><strong>${reportEsc(m.name)}</strong>${m.virtualPastor?`<span class="assoc-badge">${L('Pastor','Pastor')}</span>`:''}</div></td><td>${reportEsc(m.virtualPastor?m.cedula:m.id)}</td><td>${m.age}</td><td>${m.sex}</td><td>${m.civil}</td>${circuit?`<td>${reportEsc(m.church)}</td>`:''}<td>${m.assoc?`<span class="assoc-badge">${m.assoc}</span>`:'<span class="muted">—</span>'}</td><td><span class="status ${m.baptized?'':'pending'}">${m.baptized?t('yes'):t('no')}</span></td><td>${vsEstadoBadge(m)}</td><td><button class="inline-actions" data-it7="viewMember|${reportEsc(m.id)}" title="${L('Ver detalle','View details')}">ⓘ</button>${can&&!m.virtualPastor?`<button class="inline-actions" data-it3="editMember|${reportEsc(m.id)}" title="${L('Editar','Edit')}">✎</button>`:''}${movBotones(m)?`<button class="inline-actions" data-it7="transferMember|${reportEsc(m.id)}" title="${L('Trasladar a otra iglesia','Transfer to another church')}">⇄</button>`:''}${movBotones(m)?`<button class="inline-actions" data-it7="bajaMember|${reportEsc(m.id)}" title="${L('Dar de baja','Remove from membership')}">⊖</button>`:''}</td></tr>`).join('')||`<tr><td colspan="${circuit?10:9}" class="empty">${t('empty')}</td></tr>`;
 };
 secretaryPage=function(){
   let af=assocFilter,circuit=role!=='pastor',scoped=scopeMembers(),inA=af?scoped.filter(m=>m.assoc===af):scoped;
@@ -2798,12 +2798,18 @@ viewMember=function(id){
    baja_traslado_aic en la iglesia de origen e ingreso_traslado_aic en la iglesia destino. */
 const movimientos=[];
 PERSIST_VARS.push('movimientos');
-function movPuedeTrasladar(){return !session&&(role==='pastor'||role==='presbitero')}
+function movPuedeTrasladar(){return !session?(role==='pastor'||role==='presbitero'):(role==='presbitero'||(role==='pastor'&&!pastorSinIglesia()))}
+/* Quién puede mover (trasladar, dar de baja, restaurar) a esta persona: a un miembro común, el pastor de su iglesia y el presbítero;
+   a un pastor, el presbítero y el secretario (la base lo valida igual) */
+function movBotones(m){
+  if(m.virtualPastor)return !!(session&&m.esReal&&(role==='presbitero'||role==='secretario'));
+  return movPuedeTrasladar()&&!(role==='pastor'&&m.church!==HOME_CHURCH);
+}
 function trasladoDialogo(id){
   let m=members.find(x=>x.id===id);
-  if(!m||!movPuedeTrasladar()||(role==='pastor'&&m.church!==HOME_CHURCH))return;
-  let destinos=churches.filter(c=>c[0]!==m.church);
-  if(!destinos.length){notify(L('No hay otra iglesia a la cual trasladar.','There is no other church to transfer to.'));return}
+  if(!m||!movBotones(m))return;
+  let destinos=(m.virtualPastor?churches.filter(c=>c[2]===m.name):(session&&movDestinos.length?movDestinos.map(d=>[d.nombre]):churches)).filter(c=>c[0]!==m.church);
+  if(!destinos.length){notify(m.virtualPastor?L('Un pastor solo se traslada entre las iglesias que pastorea. Para cambiarlo de iglesia, asígnalo en Iglesias.','A pastor can only be moved between churches he pastors. To change his church, assign him under Churches.'):L('No hay otra iglesia a la cual trasladar.','There is no other church to transfer to.'));return}
   $('#modalRoot').innerHTML=`<div class="modal-backdrop"><form class="modal" id="modalForm"><h2>${L('Trasladar miembro','Transfer member')}</h2><p>${reportEsc(m.name)} · ${reportEsc(m.church)}</p><div class="field"><label>${L('Iglesia destino *','Destination church *')}</label><select name="destino"><option value="">${L('Selecciona la iglesia','Select the church')}</option>${destinos.map(c=>`<option value="${reportEsc(c[0])}">${reportEsc(c[0])}</option>`).join('')}</select></div><div class="field"><label>${L('Fecha del traslado *','Transfer date *')}</label><input type="date" name="fecha" value="${vsHoy()}" max="${vsHoy()}"></div><div class="field"><label>${L('Nota (opcional)','Note (optional)')}</label><input name="nota" maxlength="200"></div><div class="modal-actions"><button type="button" class="secondary" id="cancelModal">${t('cancel')}</button><button class="primary">${L('Trasladar','Transfer')}</button></div></form></div>`;
   $('#cancelModal').onclick=()=>$('#modalRoot').innerHTML='';
   $('#modalForm').onsubmit=e=>{
@@ -2812,6 +2818,7 @@ function trasladoDialogo(id){
     if(!destino){notify(L('Selecciona la iglesia destino.','Select the destination church.'));return}
     if(!fecha){notify(L('Indica la fecha del traslado.','Enter the transfer date.'));return}
     if(fecha>vsHoy()){notify(L('La fecha no puede ser futura.','The date cannot be in the future.'));return}
+    if(session){movRealTrasladar(m,destino,fecha,nota);return}
     if(destino===m.church||!churches.some(c=>c[0]===destino))return;
     let origen=m.church,tid='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     let base={miembro_id:m.id,miembro_nombre:m.name,iglesia_origen:origen,iglesia_destino:destino,fecha:fecha,edad_al_registrar:m.age,nota:nota,traslado_id:tid};
@@ -2832,7 +2839,7 @@ let baseViewMemberMov=viewMember;
 viewMember=function(id){
   baseViewMemberMov.apply(this,arguments);
   let m=members.find(x=>x.id===id),cerrar=document.getElementById('closeInfo');
-  if(m&&cerrar&&movPuedeTrasladar()&&!m.virtualPastor&&!(role==='pastor'&&m.church!==HOME_CHURCH))
+  if(m&&cerrar&&movBotones(m))
     cerrar.insertAdjacentHTML('beforebegin',`<button type="button" class="secondary" data-it7="transferMember|${reportEsc(m.id)}">⇄ ${L('Trasladar','Transfer')}</button>`);
 };
 function movVisibles(){
@@ -2865,7 +2872,7 @@ const BAJA_MOTIVOS=[['defuncion','Defunción','Deceased'],['apartado','Apartado'
 function bajaMotivoNombre(k){let e=BAJA_MOTIVOS.find(x=>x[0]===k);return e?L(e[1],e[2]):String(k||'')}
 function bajaDialogo(id){
   let m=members.find(x=>x.id===id);
-  if(!m||!movPuedeTrasladar()||(role==='pastor'&&m.church!==HOME_CHURCH))return;
+  if(!m||!movBotones(m))return;
   $('#modalRoot').innerHTML=`<div class="modal-backdrop"><form class="modal" id="modalForm"><h2>${L('Dar de baja','Remove from membership')}</h2><p>${reportEsc(m.name)} · ${reportEsc(m.church)}</p><div class="field"><label>${L('Motivo *','Reason *')}</label><select name="motivo"><option value="">${L('Selecciona el motivo','Select the reason')}</option>${BAJA_MOTIVOS.map(e=>`<option value="${e[0]}">${L(e[1],e[2])}</option>`).join('')}</select></div><div class="field" id="bajaMisionField" hidden><label>${L('Misión o iglesia destino *','Destination mission or church *')}</label><input name="mision" maxlength="120"></div><div class="field"><label>${L('Fecha de la baja *','Removal date *')}</label><input type="date" name="fecha" value="${vsHoy()}" max="${vsHoy()}"></div><div class="field"><label>${L('Nota (opcional)','Note (optional)')}</label><input name="nota" maxlength="200"></div><p class="muted" style="font-size:12px">${L('El miembro saldrá de las listas y de los conteos de la iglesia. Su información queda guardada en Miembros perdidos.','The member will leave the church lists and counts. Their information is kept under Lost members.')}</p><div class="modal-actions"><button type="button" class="secondary" id="cancelModal">${t('cancel')}</button><button class="primary">${L('Dar de baja','Remove')}</button></div></form></div>`;
   let f=$('#modalForm'),mot=f.querySelector('[name=motivo]'),campo=f.querySelector('#bajaMisionField');
   mot.addEventListener('change',()=>{campo.hidden=mot.value!=='traslado_otra_mision'});
@@ -2878,6 +2885,7 @@ function bajaDialogo(id){
     if(!fecha){notify(L('Indica la fecha de la baja.','Enter the removal date.'));return}
     if(fecha>vsHoy()){notify(L('La fecha no puede ser futura.','The date cannot be in the future.'));return}
     if(m.fecha_ingreso&&fecha<m.fecha_ingreso){notify(L('La fecha de la baja no puede ser anterior a la fecha de ingreso.','The removal date cannot be before the membership date.'));return}
+    if(session){movRealBaja(m,motivo,fecha,nota,mision);return}
     let idx=members.indexOf(m);if(idx<0)return;
     members.splice(idx,1);
     m.fecha_baja=fecha;m.motivo_baja=motivo;m.baja_nota=nota;m.mision_destino=motivo==='traslado_otra_mision'?mision:'';
@@ -2898,7 +2906,7 @@ let baseViewMemberBaja=viewMember;
 viewMember=function(id){
   baseViewMemberBaja.apply(this,arguments);
   let m=members.find(x=>x.id===id),cerrar=document.getElementById('closeInfo');
-  if(m&&cerrar&&movPuedeTrasladar()&&!m.virtualPastor&&!(role==='pastor'&&m.church!==HOME_CHURCH))
+  if(m&&cerrar&&movBotones(m))
     cerrar.insertAdjacentHTML('beforebegin',`<button type="button" class="secondary" data-it7="bajaMember|${reportEsc(m.id)}">⊖ ${L('Dar de baja','Remove')}</button>`);
 };
 let perdidosFiltro='';
@@ -2908,7 +2916,7 @@ function perdidosVisibles(){
 function perdidosPanel(){
   let todos=perdidosVisibles(),lista=perdidosFiltro?todos.filter(m=>m.motivo_baja===perdidosFiltro):todos;
   let opciones=`<option value="">${L('Todos los motivos','All reasons')} (${todos.length})</option>`+BAJA_MOTIVOS.map(e=>`<option value="${e[0]}" ${perdidosFiltro===e[0]?'selected':''}>${L(e[1],e[2])} (${todos.filter(m=>m.motivo_baja===e[0]).length})</option>`).join('');
-  let filas=lista.map(m=>`<tr><td><strong>${reportEsc(m.name)}</strong><div class="muted" style="font-size:12px">${reportEsc(m.id)}</div></td><td>${reportEsc(m.church)}</td><td>${bajaMotivoNombre(m.motivo_baja)}</td><td>${vsFecha(m.fecha_baja)}</td><td>${reportEsc([m.mision_destino,m.baja_nota].filter(Boolean).join(' · '))}</td><td>${restPuede(m)?`<button class="inline-actions" data-it7="restoreMember|${reportEsc(m.id)}">${m.motivo_baja==='defuncion'?L('Corregir error','Fix error'):L('Restaurar','Restore')}</button>`:''}</td></tr>`).join('')||`<tr><td colspan="6" class="empty">${L('No hay miembros perdidos para mostrar.','No lost members to show.')}</td></tr>`;
+  let filas=lista.map(m=>`<tr><td><strong>${reportEsc(m.name)}</strong><div class="muted" style="font-size:12px">${reportEsc(m.id)}</div></td><td>${reportEsc(m.church)}</td><td>${bajaMotivoNombre(m.motivo_baja)}</td><td>${vsFecha(m.fecha_baja)}</td><td>${reportEsc([m.mision_destino,m.baja_nota].filter(Boolean).join(' · '))}</td><td>${restPuede(m)?`<button class="inline-actions" data-it7="restoreMember|${reportEsc(m.id)}">${m.motivo_baja==='defuncion'?L('Corregir error','Fix error'):(session&&m.motivo_baja==='traslado_otra_mision'?L('Recibir','Receive'):L('Restaurar','Restore'))}</button>`:''}</td></tr>`).join('')||`<tr><td colspan="6" class="empty">${L('No hay miembros perdidos para mostrar.','No lost members to show.')}</td></tr>`;
   return `<section class="table-card" id="perdidosPanel" style="margin-top:16px"><div class="table-tools"><b>${L('Miembros perdidos','Lost members')}</b><select id="perdidosFiltro">${opciones}</select></div><table class="data-table"><thead><tr><th>${L('Miembro','Member')}</th><th>${L('Iglesia','Church')}</th><th>${L('Motivo','Reason')}</th><th>${L('Fecha de la baja','Removal date')}</th><th>${L('Detalle','Details')}</th><th></th></tr></thead><tbody>${filas}</tbody></table></section>`;
 }
 document.addEventListener('change',e=>{
@@ -2920,12 +2928,12 @@ document.addEventListener('change',e=>{
 /* ---------- Miembros: restauración de miembros dados de baja ---------- */
 /* Vuelve a `members`, conserva sus datos e historial y registra movimientos.tipo='ingreso_restaurado' (tipo_ingreso='restaurado').
    Las bajas por defunción solo se restauran como corrección de un error de registro (confirmación y nota obligatorias). */
-function restPuede(m){return movPuedeTrasladar()&&!(role==='pastor'&&m.church!==HOME_CHURCH)}
+function restPuede(m){return movBotones(m)&&(!session||m.motivo_baja!=='defuncion'||role==='presbitero')}
 function restaurarDialogo(id){
   let m=miembrosPerdidos.find(x=>x.id===id);
   if(!m||!restPuede(m))return;
   let corr=m.motivo_baja==='defuncion';
-  $('#modalRoot').innerHTML=`<div class="modal-backdrop"><form class="modal" id="modalForm"><h2>${corr?L('Corregir baja por defunción','Fix removal for deceased'):L('Restaurar miembro','Restore member')}</h2><p>${reportEsc(m.name)} · ${bajaMotivoNombre(m.motivo_baja)} · ${vsFecha(m.fecha_baja)}</p>${corr?`<p class="muted" style="font-size:12px">${L('Una baja por defunción solo se restaura cuando se registró por error.','A removal for death is only restored when it was recorded by mistake.')}</p><label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" name="error" style="width:auto;margin-top:3px"><span>${L('Confirmo que esta baja por defunción se registró por error *','I confirm this removal for death was recorded by mistake *')}</span></label>`:''}<div class="field"><label>${L('Iglesia *','Church *')}</label><select name="iglesia">${churches.map(c=>`<option value="${reportEsc(c[0])}" ${c[0]===m.church?'selected':''}>${reportEsc(c[0])}</option>`).join('')}</select></div><div class="field"><label>${L('Estado al volver','Status on return')}</label><select name="estado">${VS_ESTADOS.map(e=>`<option value="${e[0]}" ${e[0]==='activo'?'selected':''}>${L(e[1],e[2])}</option>`).join('')}</select></div><div class="field"><label>${L('Fecha de la restauración *','Restoration date *')}</label><input type="date" name="fecha" value="${vsHoy()}" max="${vsHoy()}"></div><div class="field"><label>${corr?L('Explica el error *','Explain the mistake *'):L('Nota (opcional)','Note (optional)')}</label><input name="nota" maxlength="200"></div><div class="modal-actions"><button type="button" class="secondary" id="cancelModal">${t('cancel')}</button><button class="primary">${corr?L('Corregir y restaurar','Fix and restore'):L('Restaurar','Restore')}</button></div></form></div>`;
+  $('#modalRoot').innerHTML=`<div class="modal-backdrop"><form class="modal" id="modalForm"><h2>${corr?L('Corregir baja por defunción','Fix removal for deceased'):(session&&m.motivo_baja==='traslado_otra_mision'?L('Recibir de otra misión','Receive from another mission'):L('Restaurar miembro','Restore member'))}</h2><p>${reportEsc(m.name)} · ${bajaMotivoNombre(m.motivo_baja)} · ${vsFecha(m.fecha_baja)}</p>${corr?`<p class="muted" style="font-size:12px">${L('Una baja por defunción solo se restaura cuando se registró por error.','A removal for death is only restored when it was recorded by mistake.')}</p><label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" name="error" style="width:auto;margin-top:3px"><span>${L('Confirmo que esta baja por defunción se registró por error *','I confirm this removal for death was recorded by mistake *')}</span></label>`:''}<div class="field"><label>${L('Iglesia *','Church *')}</label><select name="iglesia">${((m.virtualPastor&&churches.some(c=>c[2]===m.name))?churches.filter(c=>c[2]===m.name):churches).map(c=>`<option value="${reportEsc(c[0])}" ${c[0]===m.church?'selected':''}>${reportEsc(c[0])}</option>`).join('')}</select></div><div class="field"><label>${L('Estado al volver','Status on return')}</label><select name="estado">${VS_ESTADOS.map(e=>`<option value="${e[0]}" ${e[0]==='activo'?'selected':''}>${L(e[1],e[2])}</option>`).join('')}</select></div><div class="field"><label>${L('Fecha de la restauración *','Restoration date *')}</label><input type="date" name="fecha" value="${vsHoy()}" max="${vsHoy()}"></div><div class="field"><label>${corr?L('Explica el error *','Explain the mistake *'):L('Nota (opcional)','Note (optional)')}</label><input name="nota" maxlength="200"></div><div class="modal-actions"><button type="button" class="secondary" id="cancelModal">${t('cancel')}</button><button class="primary">${corr?L('Corregir y restaurar','Fix and restore'):(session&&m.motivo_baja==='traslado_otra_mision'?L('Recibir','Receive'):L('Restaurar','Restore'))}</button></div></form></div>`;
   $('#cancelModal').onclick=()=>$('#modalRoot').innerHTML='';
   let f=$('#modalForm');
   f.onsubmit=e=>{
@@ -2937,6 +2945,7 @@ function restaurarDialogo(id){
     if(!fecha){notify(L('Indica la fecha de la restauración.','Enter the restoration date.'));return}
     if(fecha>vsHoy()){notify(L('La fecha no puede ser futura.','The date cannot be in the future.'));return}
     if(m.fecha_baja&&fecha<m.fecha_baja){notify(L('La fecha no puede ser anterior a la de la baja.','The date cannot be before the removal date.'));return}
+    if(session){movRealRestaurar(m,corr,iglesia,estado,fecha,nota);return}
     let idx=miembrosPerdidos.indexOf(m);if(idx<0)return;
     miembrosPerdidos.splice(idx,1);
     let baja={fecha:m.fecha_baja,motivo:m.motivo_baja,nota:m.baja_nota||'',mision:m.mision_destino||'',iglesia:m.church};
@@ -2958,6 +2967,85 @@ window.addEventListener('click',e=>{
   let a=el.dataset.it7.split('|');if(a[0]!=='restoreMember')return;
   e.preventDefault();e.stopImmediatePropagation();restaurarDialogo(a.slice(1).join('|'));
 },true);
+
+/* ===================== 2d-2: traslados, bajas y restauraciones con cuenta real ===================== */
+/* Con una cuenta real cada acción es un paso de la cola que llama a una función de la base (trasladar_miembro, dar_de_baja,
+   restaurar_miembro, recibir_de_otra_mision, anular_baja_defuncion). La base valida permisos y fechas; en el celular el cambio
+   se ve de inmediato y la descarga siguiente lo confirma. */
+let movDestinos=[];
+async function movCargarDestinos(){
+  if(!session)return;
+  movDestinos=[];
+  try{await syncAbrir(session.perfil.id)}catch(e){return}
+  let tok=null;
+  if(!syncSinRed()){try{tok=await sbToken()}catch(e){}}
+  if(tok){
+    try{
+      let r=await sbFetch('/rest/v1/rpc/iglesias_circuito',{method:'POST',token:tok,body:{}});
+      if(r.ok&&Array.isArray(r.data)&&r.data.length){movDestinos=r.data.map(x=>({id:x.id,nombre:x.nombre}));await syncPut('meta',{k:'destinos_iglesias',v:movDestinos});return}
+    }catch(e){}
+  }
+  try{let c=await syncGet('meta','destinos_iglesias');if(c&&Array.isArray(c.v))movDestinos=c.v}catch(e){}
+  if(!movDestinos.length)movDestinos=[...churchExtra.values()].map(f=>({id:f.id,nombre:f.nombre}));
+}
+let baseTrasladoDialogo=trasladoDialogo;
+trasladoDialogo=async function(){if(session)await movCargarDestinos();return baseTrasladoDialogo.apply(this,arguments)};
+async function movLocalMiembro(dbId,cambios){
+  try{
+    await syncAbrir(session.perfil.id);
+    let k='miembros|'+dbId,act=await syncGet('datos',k);
+    if(act&&act.fila)await syncPut('datos',{k,tabla:'miembros',id:dbId,fila:Object.assign({},act.fila,cambios),local:true});
+  }catch(e){}
+}
+async function movRealEjecutar(fn,args,cambios,aviso){
+  if(!args.p_miembro){notify(L('No se pudo identificar al miembro.','The member could not be identified.'));return}
+  try{
+    await syncEncolar({tipo:'rpc',fn,args});
+    await movLocalMiembro(args.p_miembro,cambios);
+  }catch(err){notify(L('No se pudo guardar: ','Could not save: ')+((err&&err.message)||err));return}
+  $('#modalRoot').innerHTML='';
+  notify(syncSinRed()?aviso+' '+L('Se enviará al volver la conexión.','It will be sent when the connection returns.'):aviso);
+  await churchRealActualizar(true);renderPage();
+  if(!syncSinRed())syncAhora();
+}
+function movRealTrasladar(m,destino,fecha,nota){
+  let d=movDestinos.find(x=>x.nombre===destino);
+  if(!d){notify(L('Selecciona la iglesia destino.','Select the destination church.'));return}
+  movRealEjecutar('trasladar_miembro',{p_miembro:m.dbId,p_destino:d.id,p_fecha:fecha,p_nota:nota||null},{iglesia_id:d.id},L('Traslado registrado.','Transfer recorded.'));
+}
+function movRealBaja(m,motivo,fecha,nota,mision){
+  let dest=motivo==='traslado_otra_mision'?mision:null;
+  movRealEjecutar('dar_de_baja',{p_miembro:m.dbId,p_motivo:motivo,p_fecha:fecha,p_nota:nota||null,p_destino:dest},{fecha_baja:fecha,motivo_baja:motivo,baja_nota:nota||null,baja_destino:dest},L('Baja registrada.','Removal recorded.'));
+}
+function movRealRestaurar(m,corr,iglesia,estado,fecha,nota){
+  let nulos={fecha_baja:null,motivo_baja:null,baja_nota:null,baja_destino:null};
+  if(corr){
+    movRealEjecutar('anular_baja_defuncion',{p_miembro:m.dbId,p_nota:nota},nulos,L('Baja corregida y miembro restaurado.','Removal corrected and member restored.'));return;
+  }
+  let ext=churchExtra.get(iglesia);
+  if(!ext){notify(L('Selecciona la iglesia.','Select the church.'));return}
+  let otra=m.motivo_baja==='traslado_otra_mision';
+  movRealEjecutar(otra?'recibir_de_otra_mision':'restaurar_miembro',{p_miembro:m.dbId,p_fecha:fecha,p_nota:nota||null,p_iglesia:ext.id,p_estado:estado},
+    Object.assign({iglesia_id:ext.id,estado_membresia:estado,estado_desde:fecha},nulos),
+    otra?L('Miembro recibido de otra misión.','Member received from another mission.'):L('Miembro restaurado.','Member restored.'));
+}
+function movimientosRealesArmar(entradas,iglesias){
+  let nom=new Map(iglesias.map(f=>[f.id,f.nombre]));
+  movDestinos.forEach(d=>{if(!nom.has(d.id))nom.set(d.id,d.nombre)});
+  let per=new Map();
+  members.concat(miembrosPerdidos).forEach(m=>{if(m.dbId)per.set(m.dbId,m)});
+  movimientos.length=0;
+  entradas.map(e=>e.fila).filter(f=>!f.anulado_en)
+    .sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))||String(b.creado_en||'').localeCompare(String(a.creado_en||'')))
+    .forEach(f=>{
+      let m=per.get(f.miembro_id);
+      movimientos.push({id:f.id,tipo:f.tipo,iglesia:nom.get(f.iglesia_id)||'',iglesia_origen:nom.get(f.iglesia_origen_id||f.iglesia_id)||'',iglesia_destino:nom.get(f.iglesia_destino_id)||f.destino_externo||'',
+        miembro_id:f.miembro_id,miembro_nombre:m?m.name:'—',fecha:f.fecha,edad_al_registrar:f.edad_al_registrar,nota:f.nota||'',traslado_id:f.traslado_id||''});
+    });
+}
+/* Al ingresar, se traen y guardan los nombres de las iglesias del circuito para los traslados y el libro de movimientos */
+let baseEnterApp2d2=enterApp;
+enterApp=function(){baseEnterApp2d2.apply(this,arguments);if(session)setTimeout(async()=>{await movCargarDestinos();churchRealActualizar(true)},1500)};
 
 /* ===================== Sincronización (2b-1): copia local y cola de cambios ===================== */
 /* Cada cuenta tiene su propia copia en el celular (IndexedDB "aic-sync-<id>"). Cerrar sesión NO la borra:
@@ -3386,8 +3474,9 @@ async function churchRealRefrescar(forzar){
   let ig=(await syncLeer('iglesias')).filter(f=>!f.eliminado_en),pas=await syncLeer('pastores');
   pas=pas.filter(p=>!p.eliminado_en);
   let entM=await syncLeerEntradas('miembros');
+  let entMov=await syncLeerEntradas('movimientos');
   let pnom=new Map(pas.map(p=>[p.id,composeName(p.titulo,p.nombre)]));
-  let sig=JSON.stringify([ig.map(f=>[f.id,f.nombre,f.direccion,f.municipio,f.barrio,f.propiedad_aic,f.valor_propiedad,f.en_arriendo,f.pastor_id]),pas.map(p=>[p.id,p.cedula,p.titulo,p.nombre,p.telefono,p.correo,p.direccion,p.estudios,p.sexo,p.fecha_nacimiento,p.fecha_bautismo,p.iglesia_membresia_id,p.estado_civil,p.asociacion,p.fecha_ingreso,p.fecha_bautismo_espiritu,p.fecha_profesion_fe,p.fecha_dedicacion,p.autorizacion_datos]),session.perfil.iglesias||[],role,entM.map(e=>e.local?JSON.stringify(e.fila):e.id+'|'+(e.fila.actualizado_en||'')).join(',')]);
+  let sig=JSON.stringify([ig.map(f=>[f.id,f.nombre,f.direccion,f.municipio,f.barrio,f.propiedad_aic,f.valor_propiedad,f.en_arriendo,f.pastor_id]),pas.map(p=>[p.id,p.cedula,p.titulo,p.nombre,p.telefono,p.correo,p.direccion,p.estudios,p.sexo,p.fecha_nacimiento,p.fecha_bautismo,p.iglesia_membresia_id,p.estado_civil,p.asociacion,p.fecha_ingreso,p.fecha_bautismo_espiritu,p.fecha_profesion_fe,p.fecha_dedicacion,p.autorizacion_datos]),session.perfil.iglesias||[],role,entM.map(e=>e.local?JSON.stringify(e.fila):e.id+'|'+(e.fila.actualizado_en||'')).join(','),entMov.map(e=>e.id+'|'+(e.fila.anulado_en||'')).join(',')]);
   if(!forzar&&churchesDemoSnap&&sig===churchRealSig)return false;
   churchRealSig=sig;
   if(!churchesDemoSnap)churchesDemoSnap=JSON.parse(JSON.stringify(churches));
@@ -3397,12 +3486,15 @@ async function churchRealRefrescar(forzar){
   churches.length=0;
   ig.forEach(f=>{churchExtra.set(f.nombre,f);churches.push([f.nombre,churchResumen(f),(f.pastor_id&&pnom.get(f.pastor_id))||'Por asignar','0'])});
   pastorsList.length=0;
-  pas.sort((a,b)=>composeName(a.titulo,a.nombre).localeCompare(composeName(b.titulo,b.nombre),'es')).forEach(p=>pastorsList.push({id:p.id,title:p.titulo||'',baseName:p.nombre,name:composeName(p.titulo,p.nombre),idNumber:p.cedula,phone:p.telefono||'',email:p.correo||'',address:p.direccion||'',studies:Array.isArray(p.estudios)?p.estudios:[],sexo:p.sexo||'',fechaNac:p.fecha_nacimiento||'',fechaBau:p.fecha_bautismo||'',membresiaId:p.iglesia_membresia_id||null,civil:p.estado_civil||'',assoc:p.asociacion||'',fechaIng:p.fecha_ingreso||'',fechaEsp:p.fecha_bautismo_espiritu||'',fechaProf:p.fecha_profesion_fe||'',fechaDed:p.fecha_dedicacion||'',autoriz:!!p.autorizacion_datos}));
+  pas.sort((a,b)=>composeName(a.titulo,a.nombre).localeCompare(composeName(b.titulo,b.nombre),'es')).forEach(p=>pastorsList.push({id:p.id,title:p.titulo||'',baseName:p.nombre,name:composeName(p.titulo,p.nombre),idNumber:p.cedula,phone:p.telefono||'',email:p.correo||'',address:p.direccion||'',studies:Array.isArray(p.estudios)?p.estudios:[],sexo:p.sexo||'',fechaNac:p.fecha_nacimiento||'',fechaBau:p.fecha_bautismo||'',membresiaId:p.iglesia_membresia_id||null,civil:p.estado_civil||'',assoc:p.asociacion||'',fechaIng:p.fecha_ingreso||'',fechaEsp:p.fecha_bautismo_espiritu||'',fechaProf:p.fecha_profesion_fe||'',fechaDed:p.fecha_dedicacion||'',autoriz:!!p.autorizacion_datos,estado_membresia:'activo',estado_desde:''}));
   if(role==='pastor'){
     let mias=(session.perfil.iglesias||[]).filter(n=>churches.some(c=>c[0]===n));
     if(!mias.includes(HOME_CHURCH))HOME_CHURCH=mias[0]||'';
   }else if(!churches.some(c=>c[0]===HOME_CHURCH))HOME_CHURCH=(churches[0]||[''])[0];
   miembrosRealesArmar(entM,ig);
+  pastorEstadosAplicar(entM);
+  try{let c=await syncGet('meta','destinos_iglesias');movDestinos=(c&&Array.isArray(c.v))?c.v:[]}catch(e){}
+  movimientosRealesArmar(entMov,ig);
   pastorMiembrosVirtuales();
   try{syncChurchCounts()}catch(e){}
   return true;
@@ -3521,11 +3613,11 @@ async function pastorDialogo(id){
   let miasIds=mias.map(c=>({n:c[0],id:(churchExtra.get(c[0])||{}).id})).filter(x=>x.id);
   let campoMembresia=miasIds.length>=2?`<div class="field"><label>${L('Iglesia donde cuenta en el informe general','Church where counted in the general report')}</label><select name="membresia">${miasIds.map(x=>`<option value="${reportEsc(x.id)}" ${x.id===d.membresiaId?'selected':''}>${reportEsc(x.n)}</option>`).join('')}</select><small class="muted">${L('Es miembro de todas sus iglesias; en el informe general se cuenta una sola vez.','He is a member of all his churches; the general report counts him once.')}</small></div>`:'';
   $('#modalRoot').innerHTML=`<div class="modal-backdrop"><form class="modal" id="modalForm"><h2>${nuevo?t('newPastor'):L('Datos del pastor','Pastor data')}</h2><p>${nuevo?L('Después puedes asignarlo a una iglesia desde la edición de la iglesia.','You can assign him to a church later from the church edit screen.'):reportEsc(churchOfPastor(p.name)||L('Sin iglesia asignada','No church assigned'))}</p>
-    <div class="modal-grid">${titleField(d.title||'',true)}<div class="field"><label>${t('name')} *</label><input name="nombre" maxlength="120" value="${v(d.baseName)}"></div><div class="field"><label>${L('Cédula','ID number')} *</label><input name="cedula" maxlength="20" value="${v(d.idNumber)}"></div><div class="field"><label>${L('Sexo','Sex')} *</label><select name="sexo"><option value="">${L('Selecciona','Select')}</option><option value="Masculino" ${d.sexo==='Masculino'?'selected':''}>${L('Masculino','Male')}</option><option value="Femenino" ${d.sexo==='Femenino'?'selected':''}>${L('Femenino','Female')}</option></select></div><div class="field"><label>${t('civil')} *</label><select name="civil"><option value="">${L('Selecciona','Select')}</option>${['Soltero','Casado','Unión libre','No aplica'].map(x=>`<option ${d.civil===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="field"><label>${L('Asociación','Association')} *</label><select name="assoc"><option value="">${L('Selecciona','Select')}</option>${assocList().map(a=>`<option value="${a[0]}" ${d.assoc===a[0]?'selected':''}>${a[0]} · ${a[1]}</option>`).join('')}</select></div><div class="field"><label>${L('Fecha de nacimiento','Date of birth')}</label><input type="date" name="nacimiento" max="${hoy}" value="${v(d.fechaNac)}"></div><div class="field"><label>${L('Fecha de bautismo','Baptism date')}</label><input type="date" name="bautismo" max="${hoy}" value="${v(d.fechaBau)}"></div>${vsCampoFecha('vs_ingreso',L('Fecha de ingreso','Membership date'),d.fechaIng)}${vsCampoFecha('vs_bautismo_espiritu',L('Bautismo del Espíritu Santo','Baptism of the Holy Spirit'),d.fechaEsp)}${vsCampoFecha('vs_profesion',L('Profesión de fe','Profession of faith'),d.fechaProf)}${vsCampoFecha('vs_dedicacion',L('Dedicación','Dedication'),d.fechaDed)}<div class="field"><label>${L('Teléfono','Phone')}</label><input name="telefono" type="tel" value="${v(d.phone)}"></div><div class="field"><label>${L('Correo electrónico','Email')}</label><input name="correo" type="email" value="${v(d.email)}"></div></div>
+    <div class="modal-grid">${titleField(d.title||'',true)}<div class="field"><label>${t('name')} *</label><input name="nombre" maxlength="120" value="${v(d.baseName)}"></div><div class="field"><label>${L('Cédula','ID number')} *</label><input name="cedula" maxlength="20" value="${v(d.idNumber)}"></div><div class="field"><label>${L('Sexo','Sex')} *</label><select name="sexo"><option value="">${L('Selecciona','Select')}</option><option value="Masculino" ${d.sexo==='Masculino'?'selected':''}>${L('Masculino','Male')}</option><option value="Femenino" ${d.sexo==='Femenino'?'selected':''}>${L('Femenino','Female')}</option></select></div><div class="field"><label>${t('civil')} *</label><select name="civil"><option value="">${L('Selecciona','Select')}</option>${['Soltero','Casado','Unión libre','No aplica'].map(x=>`<option ${d.civil===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="field"><label>${L('Asociación','Association')} *</label><select name="assoc"><option value="">${L('Selecciona','Select')}</option>${assocList().map(a=>`<option value="${a[0]}" ${d.assoc===a[0]?'selected':''}>${a[0]} · ${a[1]}</option>`).join('')}</select></div><div class="field"><label>${L('Fecha de nacimiento','Date of birth')}</label><input type="date" name="nacimiento" max="${hoy}" value="${v(d.fechaNac)}"></div><div class="field"><label>${L('Fecha de bautismo','Baptism date')}</label><input type="date" name="bautismo" max="${hoy}" value="${v(d.fechaBau)}"></div>${vsCampoFecha('vs_ingreso',L('Fecha de ingreso','Membership date'),d.fechaIng)}${vsCampoFecha('vs_bautismo_espiritu',L('Bautismo del Espíritu Santo','Baptism of the Holy Spirit'),d.fechaEsp)}${vsCampoFecha('vs_profesion',L('Profesión de fe','Profession of faith'),d.fechaProf)}${vsCampoFecha('vs_dedicacion',L('Dedicación','Dedication'),d.fechaDed)}${nuevo?'':`<div class="field"><label>${L('Estado','Status')}</label><select name="vs_estado">${VS_ESTADOS.map(e=>`<option value="${e[0]}" ${e[0]===(d.estado_membresia||'activo')?'selected':''}>${L(e[1],e[2])}</option>`).join('')}</select></div>${vsCampoFecha('vs_estado_fecha',L('Fecha del cambio de estado *','Status change date *'),hoy,true,'vsEstadoFechaField')}`}<div class="field"><label>${L('Teléfono','Phone')}</label><input name="telefono" type="tel" value="${v(d.phone)}"></div><div class="field"><label>${L('Correo electrónico','Email')}</label><input name="correo" type="email" value="${v(d.email)}"></div></div>
     <div class="field"><label>${L('Dirección','Address')}</label><input name="direccion" value="${v(d.address)}"></div>${campoMembresia}${studiesField(d.studies)}${d.autoriz?'':`<div class="aviso-auth"><label class="aviso-check"><input type="checkbox" name="autorizacion_datos" value="true"> ${AVISO_AUTORIZACION()}</label><button type="button" class="secondary aviso-link" id="avisoVer">${L('Ver aviso de privacidad','View privacy notice')}</button></div>`}
     <div class="modal-actions"><button type="button" class="secondary" id="cancelModal">${t('cancel')}</button><button class="primary">${t('save')}</button></div></form></div>`;
   $('#cancelModal').onclick=()=>{$('#modalRoot').innerHTML=''};
-  let form=$('#modalForm');
+  let form=$('#modalForm');vsConectar(form);
   let av=form.querySelector('#avisoVer');if(av)av.onclick=()=>showAviso({});
   form.onsubmit=async e=>{
     e.preventDefault();
@@ -3538,7 +3630,9 @@ async function pastorDialogo(id){
     if(!q('civil')||!q('assoc')){notify(L('Completa el estado civil y la asociación.','Complete marital status and association.'));return}
     let chkAut=form.querySelector('[name=autorizacion_datos]');
     if(chkAut&&!chkAut.checked){notify(L('Marca la autorización de tratamiento de datos.','Check the data processing authorization.'));return}
-    if(nac>hoy||bau>hoy||['vs_ingreso','vs_bautismo_espiritu','vs_profesion','vs_dedicacion'].some(n=>q(n)>hoy)){notify(L('Las fechas no pueden ser futuras.','Dates cannot be in the future.'));return}
+    if(nac>hoy||bau>hoy||['vs_ingreso','vs_bautismo_espiritu','vs_profesion','vs_dedicacion','vs_estado_fecha'].some(n=>q(n)>hoy)){notify(L('Las fechas no pueden ser futuras.','Dates cannot be in the future.'));return}
+    let estNuevo=(!nuevo&&q('vs_estado'))||'activo',estCambia=!nuevo&&estNuevo!==(p.estado_membresia||'activo');
+    if(estCambia&&!q('vs_estado_fecha')){notify(L('Indica la fecha del cambio de estado.','Enter the status change date.'));return}
     if(nac&&bau&&bau<nac){notify(L('El bautismo no puede ser anterior al nacimiento.','The baptism cannot be before the birth date.'));return}
     let name=composeName(titulo,base);
     if(pastorsList.some(x=>x.id!==(p&&p.id)&&x.idNumber.toLowerCase()===cedula.toLowerCase())){notify(L('Ya existe un pastor con esa cédula.','A pastor with that ID number already exists.'));return}
@@ -3553,6 +3647,7 @@ async function pastorDialogo(id){
       else{
         let old=p.name;
         await syncEncolar({tipo:'update',tabla:'pastores',id:p.id,datos});
+        if(estCambia)await syncEncolar({tipo:'update',tabla:'miembros',id:p.id,datos:{estado_membresia:estNuevo,estado_desde:q('vs_estado_fecha')}});
         if(old!==name){
           subjectTeachers.forEach(a=>{if(a.teacher===old)a.teacher=name});
           itaicCourses.forEach(x=>{if(x.teacher===old)x.teacher=name});
@@ -3578,21 +3673,29 @@ function pastorEdad(iso){
   return e>=0?e:'';
 }
 function pastorMiembrosVirtuales(){
-  for(let i=members.length-1;i>=0;i--)if(members[i].virtualPastor)members.splice(i,1);
+  for(let i=members.length-1;i>=0;i--)if(members[i].virtualPastor&&!members[i].esReal)members.splice(i,1);
   if(!session)return;
   pastorsList.forEach(p=>{
+    if(miembrosPerdidos.some(x=>x.esReal&&x.pastorId===p.id))return;
     let mias=churches.filter(c=>c[2]===p.name&&churchExtra.has(c[0]));
     if(!mias.length||!p.idNumber)return;
     let cuenta=(mias.find(c=>churchExtra.get(c[0]).id===p.membresiaId)||mias[0])[0],otras=0;
     mias.forEach(c=>{
       let es=c[0]===cuenta;
-      members.push({id:es?p.idNumber:p.idNumber+'-'+(++otras+1),cedula:p.idNumber,name:p.name,rawName:p.baseName,title:p.title,church:c[0],age:pastorEdad(p.fechaNac),sex:p.sexo||'',civil:p.civil||'',baptized:!!p.fechaBau,assoc:p.assoc||'',virtualPastor:true,pastorId:p.id,cuentaGeneral:es,fecha_bautismo:p.fechaBau||'',fecha_nacimiento:p.fechaNac||'',fecha_ingreso:p.fechaIng||'',fecha_bautismo_espiritu:p.fechaEsp||'',fecha_profesion_fe:p.fechaProf||'',fecha_dedicacion:p.fechaDed||''});
+      if(es&&members.some(x=>x.esReal&&x.pastorId===p.id))return;
+      members.push({id:es?p.idNumber:p.idNumber+'-'+(++otras+1),cedula:p.idNumber,name:p.name,rawName:p.baseName,title:p.title,church:c[0],age:pastorEdad(p.fechaNac),sex:p.sexo||'',civil:p.civil||'',baptized:!!p.fechaBau,assoc:p.assoc||'',virtualPastor:true,pastorId:p.id,cuentaGeneral:es,estado_membresia:p.estado_membresia||'activo',estado_desde:p.estado_desde||'',fecha_bautismo:p.fechaBau||'',fecha_nacimiento:p.fechaNac||'',fecha_ingreso:p.fechaIng||'',fecha_bautismo_espiritu:p.fechaEsp||'',fecha_profesion_fe:p.fechaProf||'',fecha_dedicacion:p.fechaDed||''});
     });
   });
 }
+/* El estado del pastor (activo, pasivo...) vive en su ficha de miembro: se copia a la lista de pastores */
+function pastorEstadosAplicar(entradas){
+  let est=new Map();
+  (entradas||[]).forEach(e=>{if(e.fila&&e.fila.es_pastor)est.set(e.fila.id,e.fila)});
+  pastorsList.forEach(p=>{let f=est.get(p.id);if(f){p.estado_membresia=f.estado_membresia||'activo';p.estado_desde=f.estado_desde||''}});
+}
 function vsVistaPastor(m){
   let row=(k,v)=>`<div class="info-row"><span>${k}</span><b>${reportEsc(v||'—')}</b></div>`;
-  return `<div class="eyebrow-line" style="margin:14px 0 6px">${L('PASTOR DE LA IGLESIA','CHURCH PASTOR')}</div>${row(L('Título','Title'),m.title)}${row(t('civil'),m.civil)}${row(L('Asociación','Association'),m.assoc?assocLabel(m.assoc):'')}${row(L('Fecha de ingreso','Membership date'),m.fecha_ingreso?vsFecha(m.fecha_ingreso):'')}${row(L('Fecha de bautismo','Baptism date'),m.fecha_bautismo?vsFecha(m.fecha_bautismo):'')}${row(L('Fecha de nacimiento','Date of birth'),m.fecha_nacimiento?vsFecha(m.fecha_nacimiento):'')}<p class="muted" style="font-size:12px">${L('Es miembro de todas las iglesias que pastorea. Sus datos se editan en Pastores. En el informe general se cuenta una sola vez'+(m.cuentaGeneral?' (en esta iglesia).':'.'),'He is a member of every church he pastors. His data is edited under Pastors. The general report counts him once'+(m.cuentaGeneral?' (in this church).':'.'))}</p>`;
+  return `<div class="eyebrow-line" style="margin:14px 0 6px">${L('PASTOR DE LA IGLESIA','CHURCH PASTOR')}</div>${row(L('Título','Title'),m.title)}${row(L('Estado','Status'),vsEstadoNombre(m.estado_membresia||'activo'))}${row(t('civil'),m.civil)}${row(L('Asociación','Association'),m.assoc?assocLabel(m.assoc):'')}${row(L('Fecha de ingreso','Membership date'),m.fecha_ingreso?vsFecha(m.fecha_ingreso):'')}${row(L('Fecha de bautismo','Baptism date'),m.fecha_bautismo?vsFecha(m.fecha_bautismo):'')}${row(L('Fecha de nacimiento','Date of birth'),m.fecha_nacimiento?vsFecha(m.fecha_nacimiento):'')}<p class="muted" style="font-size:12px">${L('Es miembro de todas las iglesias que pastorea. Sus datos se editan en Pastores. En el informe general se cuenta una sola vez'+(m.cuentaGeneral?' (en esta iglesia).':'.'),'He is a member of every church he pastors. His data is edited under Pastors. The general report counts him once'+(m.cuentaGeneral?' (in this church).':'.'))}</p>`;
 }
 /* Selector de iglesia en la barra superior (el del menú lateral sigue funcionando) */
 function churchElegir(name){
@@ -3690,7 +3793,7 @@ async function syncLeerEntradas(tabla){
   let a=await syncOp('datos','readonly',o=>o.index('tabla').getAll(tabla));
   return a.map(x=>({id:x.id,fila:x.fila,local:!!x.local}));
 }
-function miembroDesdeFila(f,iglesia,local){
+function miembroDesdeFilaBase(f,iglesia,local){
   let edad=f.fecha_nacimiento?pastorEdad(f.fecha_nacimiento):(f.edad_aprox==null?'':f.edad_aprox);
   return {id:f.cedula,dbId:f.id,name:f.nombre,age:edad,sex:f.sexo,civil:f.estado_civil,baptized:!!f.bautizado,assoc:f.asociacion,church:iglesia,title:f.titulo||'',studies:Array.isArray(f.estudios)?f.estudios:[],
     estado_membresia:f.estado_membresia||'activo',estado_desde:f.estado_desde||'',historial_estados:Array.isArray(f.historial_estados)?f.historial_estados:[],
@@ -3698,10 +3801,16 @@ function miembroDesdeFila(f,iglesia,local){
     tipo_ingreso:f.tipo_ingreso||'',autorizacion_datos:!!f.autorizacion_datos,autorizacion_fecha:f.autorizacion_fecha||'',autorizacion_acudiente:f.autorizacion_acudiente||'',
     fecha_baja:f.fecha_baja||'',motivo_baja:f.motivo_baja||'',baja_nota:f.baja_nota||'',mision_destino:f.baja_destino||'',pendiente:!!local};
 }
+function miembroDesdeFilaPastor(f,iglesia,local){
+  let m=miembroDesdeFilaBase(f,iglesia,local);
+  /* El pastor es un miembro más (misma fila en la base). Se marca como pastor para que la lista lo etiquete y no se edite, traslade ni dé de baja como un miembro común */
+  if(f.es_pastor){m.esReal=true;m.virtualPastor=true;m.cuentaGeneral=true;m.pastorId=f.id;m.cedula=f.cedula;m.rawName=f.nombre;m.name=composeName(f.titulo,f.nombre)}
+  return m;
+}
 function miembrosRealesArmar(entradas,iglesias){
   let nom=new Map(iglesias.map(f=>[f.id,f.nombre]));
   members.length=0;miembrosPerdidos.length=0;
-  entradas.filter(e=>!e.fila.eliminado_en&&nom.has(e.fila.iglesia_id)).map(e=>miembroDesdeFila(e.fila,nom.get(e.fila.iglesia_id),e.local))
+  entradas.filter(e=>!e.fila.eliminado_en&&nom.has(e.fila.iglesia_id)).map(e=>miembroDesdeFilaPastor(e.fila,nom.get(e.fila.iglesia_id),e.local))
     .sort((a,b)=>String(a.name).localeCompare(String(b.name),'es'))
     .forEach(m=>{if(m.fecha_baja)miembrosPerdidos.push(m);else members.push(m)});
 }
